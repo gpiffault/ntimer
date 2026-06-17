@@ -1,0 +1,862 @@
+import 'package:flutter/material.dart';
+import '../models/segment.dart';
+import '../services/persistence_service.dart';
+import 'timer_screen.dart';
+
+class SetupScreen extends StatefulWidget {
+  const SetupScreen({super.key});
+
+  @override
+  State<SetupScreen> createState() => _SetupScreenState();
+}
+
+class _SetupScreenState extends State<SetupScreen> {
+  final List<TimerSegment> _segments = [
+    TimerSegment(
+      id: 'work_default',
+      name: 'Work',
+      duration: const Duration(seconds: 40),
+      color: const Color(0xFFFF5252), // Red Accent
+    ),
+    TimerSegment(
+      id: 'rest_default',
+      name: 'Rest',
+      duration: const Duration(seconds: 20),
+      color: const Color(0xFF69F0AE), // Green Accent
+    ),
+  ];
+
+  int _repeats = 6;
+  bool _isSoundEnabled = true;
+  final PersistenceService _persistenceService = PersistenceService();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedSettings();
+  }
+
+  Future<void> _loadSavedSettings() async {
+    final saved = await _persistenceService.loadSettings();
+    if (saved != null) {
+      setState(() {
+        _segments.clear();
+        _segments.addAll(saved['segments'] as List<TimerSegment>);
+        _repeats = saved['repeats'] as int;
+        _isSoundEnabled = saved['isSoundEnabled'] as bool;
+      });
+    }
+  }
+
+  void _saveSettings() {
+    _persistenceService.saveSettings(
+      segments: _segments,
+      repeats: _repeats,
+      isSoundEnabled: _isSoundEnabled,
+    );
+  }
+
+  // Predefined beautiful neon colors for the color picker
+  final List<Color> _presetColors = [
+    const Color(0xFFFF5252), // Red
+    const Color(0xFF69F0AE), // Green
+    const Color(0xFF40C4FF), // Blue
+    const Color(0xFFFFAB40), // Orange
+    const Color(0xFFE040FB), // Purple
+    const Color(0xFFFFD740), // Yellow
+    const Color(0xFFFF4081), // Pink
+    const Color(0xFF18FFFF), // Cyan
+  ];
+
+  // Helper methods to build custom keypad buttons
+  Widget _buildKeypadButton(String label, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: const Color(0xFF0F172A),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.03)),
+        ),
+        child: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildKeypadIconButton(IconData icon, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: const Color(0xFF0F172A),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.03)),
+        ),
+        child: Icon(
+          icon,
+          size: 24,
+          color: Colors.white70,
+        ),
+      ),
+    );
+  }
+
+  void _showColorPicker(TimerSegment segment) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return Container(
+          padding: const EdgeInsets.all(24),
+          decoration: const BoxDecoration(
+            color: Color(0xFF1E293B),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Choose Color - ${segment.name}',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close, color: Colors.white70),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 4,
+                  crossAxisSpacing: 16,
+                  mainAxisSpacing: 16,
+                ),
+                itemCount: _presetColors.length,
+                itemBuilder: (context, index) {
+                  final color = _presetColors[index];
+                  final isSelected = segment.color.value == color.value;
+                  return GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        final idx = _segments.indexWhere((s) => s.id == segment.id);
+                        if (idx != -1) {
+                          _segments[idx] = segment.copyWith(color: color);
+                        }
+                      });
+                      _saveSettings();
+                      Navigator.pop(context);
+                    },
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isSelected ? Colors.white : Colors.transparent,
+                          width: 3,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: color.withValues(alpha: isSelected ? 0.5 : 0.1),
+                            blurRadius: 8,
+                            spreadRadius: isSelected ? 2 : 0,
+                          )
+                        ],
+                      ),
+                      child: isSelected
+                          ? const Icon(Icons.check, color: Colors.black, size: 24)
+                          : null,
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 12),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showDurationPicker(TimerSegment segment) {
+    final int initialMin = segment.duration.inMinutes;
+    final int initialSec = segment.duration.inSeconds % 60;
+    String digits = "${initialMin.toString().padLeft(2, '0')}${initialSec.toString().padLeft(2, '0')}";
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final displayMin = digits.substring(0, 2);
+            final displaySec = digits.substring(2, 4);
+
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              decoration: const BoxDecoration(
+                color: Color(0xFF1E293B),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Edit Duration - ${segment.name}',
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close, color: Colors.white70),
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    
+                    // Big display of digits
+                    Center(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        textBaseline: TextBaseline.alphabetic,
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        children: [
+                          Text(
+                            displayMin,
+                            style: const TextStyle(
+                              fontSize: 54,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                              fontFamily: 'monospace',
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Text(
+                            'm',
+                            style: TextStyle(
+                              fontSize: 20,
+                              color: Colors.white54,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            displaySec,
+                            style: const TextStyle(
+                              fontSize: 54,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                              fontFamily: 'monospace',
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Text(
+                            's',
+                            style: TextStyle(
+                              fontSize: 20,
+                              color: Colors.white54,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    
+                    // Custom Shifting numeric keypad grid
+                    GridView.count(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      crossAxisCount: 3,
+                      childAspectRatio: 2.3,
+                      mainAxisSpacing: 10,
+                      crossAxisSpacing: 10,
+                      children: [
+                        for (var i = 1; i <= 9; i++)
+                          _buildKeypadButton('$i', () {
+                            setModalState(() {
+                              digits = '$digits$i';
+                              if (digits.length > 4) {
+                                digits = digits.substring(digits.length - 4);
+                              }
+                            });
+                          }),
+                        _buildKeypadButton('00', () {
+                          setModalState(() {
+                            digits = '${digits}00';
+                            if (digits.length > 4) {
+                              digits = digits.substring(digits.length - 4);
+                            }
+                          });
+                        }),
+                        _buildKeypadButton('0', () {
+                          setModalState(() {
+                            digits = '${digits}0';
+                            if (digits.length > 4) {
+                              digits = digits.substring(digits.length - 4);
+                            }
+                          });
+                        }),
+                        _buildKeypadIconButton(Icons.backspace_outlined, () {
+                          setModalState(() {
+                            digits = '0${digits.substring(0, digits.length - 1)}';
+                          });
+                        }),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    
+                    // Confirm button
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.blueAccent,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 18),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () {
+                        final int m = int.parse(displayMin);
+                        final int s = int.parse(displaySec);
+                        final totalSeconds = (m * 60) + s;
+                        if (totalSeconds <= 0) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Duration must be greater than 0.')),
+                          );
+                          return;
+                        }
+                        setState(() {
+                          final idx = _segments.indexWhere((s) => s.id == segment.id);
+                          if (idx != -1) {
+                            _segments[idx] = segment.copyWith(duration: Duration(seconds: totalSeconds));
+                          }
+                        });
+                        _saveSettings();
+                        Navigator.pop(context);
+                      },
+                      child: const Text(
+                        'Confirm',
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF0F172A), Color(0xFF020617)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Header
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'TimerEd',
+                      style: TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Design your exercise segments and repeats',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.white60,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Reorderable list of segments
+              Expanded(
+                child: _segments.isEmpty
+                    ? Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.hourglass_empty, size: 64, color: Colors.white.withValues(alpha: 0.2)),
+                            const SizedBox(height: 16),
+                            const Text(
+                              'No segments yet.\nAdd one below!',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: Colors.white60, fontSize: 16),
+                            ),
+                          ],
+                        ),
+                      )
+                    : Theme(
+                        data: Theme.of(context).copyWith(
+                          canvasColor: Colors.transparent,
+                        ),
+                        child: ReorderableListView.builder(
+                          buildDefaultDragHandles: false,
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          itemCount: _segments.length + 1,
+                          onReorder: (oldIndex, newIndex) {
+                            if (oldIndex >= _segments.length) return;
+                            if (newIndex > _segments.length) {
+                              newIndex = _segments.length;
+                            }
+                            setState(() {
+                              if (oldIndex < newIndex) {
+                                newIndex -= 1;
+                              }
+                              final item = _segments.removeAt(oldIndex);
+                              _segments.insert(newIndex, item);
+                            });
+                            _saveSettings();
+                          },
+                          itemBuilder: (context, index) {
+                            if (index == _segments.length) {
+                              return Container(
+                                key: const ValueKey('add_segment_button'),
+                                margin: const EdgeInsets.only(bottom: 12),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF1E293B).withValues(alpha: 0.3),
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: Colors.blueAccent.withValues(alpha: 0.4),
+                                    style: BorderStyle.solid,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: InkWell(
+                                  onTap: () {
+                                    setState(() {
+                                      _segments.add(TimerSegment(
+                                        id: DateTime.now().millisecondsSinceEpoch.toString(),
+                                        name: 'New Segment',
+                                        duration: const Duration(seconds: 30),
+                                        color: _presetColors[_segments.length % _presetColors.length],
+                                      ));
+                                    });
+                                    _saveSettings();
+                                  },
+                                  borderRadius: BorderRadius.circular(16),
+                                  child: const Padding(
+                                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(Icons.add, color: Colors.blueAccent),
+                                        SizedBox(width: 8),
+                                        Text(
+                                          'ADD SEGMENT',
+                                          style: TextStyle(
+                                            color: Colors.blueAccent,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 14,
+                                            letterSpacing: 1.0,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }
+
+                            final segment = _segments[index];
+                            return TimerSegmentRow(
+                              key: ValueKey(segment.id),
+                              segment: segment,
+                              index: index,
+                              onDelete: () {
+                                setState(() {
+                                  _segments.removeAt(index);
+                                });
+                                _saveSettings();
+                              },
+                              onChanged: (updated) {
+                                setState(() {
+                                  _segments[index] = updated;
+                                });
+                                _saveSettings();
+                              },
+                              onColorTap: () => _showColorPicker(segment),
+                              onTimeTap: () => _showDurationPicker(segment),
+                            );
+                          },
+                        ),
+                      ),
+              ),
+
+              // Controls Card (repeats indicator)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
+                child: Column(
+                  children: [
+                    // Repeats counter
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1E293B),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.04)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(Icons.repeat, color: Colors.white60),
+                              SizedBox(width: 12),
+                              Text(
+                                'Workout Repeats',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Row(
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.remove, color: Colors.white70),
+                                onPressed: () {
+                                  if (_repeats > 1) {
+                                    setState(() => _repeats--);
+                                    _saveSettings();
+                                  }
+                                },
+                              ),
+                              Container(
+                                alignment: Alignment.center,
+                                width: 36,
+                                child: Text(
+                                  _repeats.toString(),
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.add, color: Colors.white70),
+                                onPressed: () {
+                                  setState(() => _repeats++);
+                                  _saveSettings();
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Play Button & Sound Toggle Section
+              Padding(
+                padding: const EdgeInsets.only(bottom: 24.0, top: 12.0, left: 24.0, right: 24.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // Empty widget to balance the row and keep play button centered
+                    const SizedBox(width: 48),
+                    
+                    // Centered Play Button
+                    Container(
+                      width: 76,
+                      height: 76,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.blueAccent.withValues(alpha: 0.4),
+                            blurRadius: 18,
+                            spreadRadius: 2,
+                          ),
+                        ],
+                      ),
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.blueAccent,
+                          foregroundColor: Colors.white,
+                          shape: const CircleBorder(),
+                          padding: EdgeInsets.zero,
+                        ),
+                        onPressed: () {
+                          if (_segments.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Please add at least one segment to start the timer.')),
+                            );
+                            return;
+                          }
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => TimerScreen(
+                                segments: _segments,
+                                repeats: _repeats,
+                                isSoundEnabled: _isSoundEnabled,
+                              ),
+                            ),
+                          );
+                        },
+                        child: const Icon(Icons.play_arrow, size: 36),
+                      ),
+                    ),
+                    
+                    // Sound Toggle Button on the right
+                    IconButton(
+                      iconSize: 28,
+                      color: _isSoundEnabled ? Colors.white : Colors.white38,
+                      icon: Icon(
+                        _isSoundEnabled ? Icons.volume_up : Icons.volume_off,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _isSoundEnabled = !_isSoundEnabled;
+                        });
+                        _saveSettings();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// Stateful Widget representing a single segment row for fluid inline label editing
+class TimerSegmentRow extends StatefulWidget {
+  final TimerSegment segment;
+  final int index;
+  final VoidCallback onDelete;
+  final ValueChanged<TimerSegment> onChanged;
+  final VoidCallback onColorTap;
+  final VoidCallback onTimeTap;
+
+  const TimerSegmentRow({
+    super.key,
+    required this.segment,
+    required this.index,
+    required this.onDelete,
+    required this.onChanged,
+    required this.onColorTap,
+    required this.onTimeTap,
+  });
+
+  @override
+  State<TimerSegmentRow> createState() => _TimerSegmentRowState();
+}
+
+class _TimerSegmentRowState extends State<TimerSegmentRow> {
+  late TextEditingController _nameController;
+  late FocusNode _focusNode;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.segment.name);
+    _focusNode = FocusNode();
+    _focusNode.addListener(_onFocusChange);
+  }
+
+  @override
+  void didUpdateWidget(covariant TimerSegmentRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Sync text only if name changed externally and this textfield is not currently focused by the user
+    if (oldWidget.segment.name != widget.segment.name && !_focusNode.hasFocus) {
+      _nameController.text = widget.segment.name;
+    }
+  }
+
+  void _onFocusChange() {
+    if (!_focusNode.hasFocus) {
+      final trimmedName = _nameController.text.trim();
+      if (trimmedName.isNotEmpty && trimmedName != widget.segment.name) {
+        widget.onChanged(widget.segment.copyWith(name: trimmedName));
+      } else {
+        _nameController.text = widget.segment.name;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _focusNode.removeListener(_onFocusChange);
+    _focusNode.dispose();
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  String _formatDuration(Duration duration) {
+    final minutes = duration.inMinutes.toString().padLeft(2, '0');
+    final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E293B),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.04),
+        ),
+      ),
+      child: Row(
+        children: [
+          // Drag handle on the left
+          MouseRegion(
+            cursor: SystemMouseCursors.grab,
+            child: ReorderableDragStartListener(
+              index: widget.index,
+              child: const Icon(Icons.drag_handle, color: Colors.white30),
+            ),
+          ),
+          const SizedBox(width: 16),
+          // Color bar indicator capsule (Click to select color)
+          GestureDetector(
+            onTap: widget.onColorTap,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: Container(
+                width: 14,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: widget.segment.color,
+                  borderRadius: BorderRadius.circular(4),
+                  boxShadow: [
+                    BoxShadow(
+                      color: widget.segment.color.withValues(alpha: 0.3),
+                      blurRadius: 4,
+                      spreadRadius: 1,
+                    )
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          // Segment Name (editable in place)
+          Expanded(
+            child: TextField(
+              controller: _nameController,
+              focusNode: _focusNode,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+              decoration: const InputDecoration(
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: EdgeInsets.zero,
+                hintText: 'Segment Label',
+                hintStyle: TextStyle(color: Colors.white30),
+              ),
+              textInputAction: TextInputAction.done,
+              onSubmitted: (value) {
+                final trimmed = value.trim();
+                if (trimmed.isNotEmpty) {
+                  widget.onChanged(widget.segment.copyWith(name: trimmed));
+                } else {
+                  _nameController.text = widget.segment.name;
+                }
+              },
+            ),
+          ),
+          // Segment Duration digital pill (Click to open Android-style keypad)
+          GestureDetector(
+            onTap: widget.onTimeTap,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.03),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.02)),
+                ),
+                child: Text(
+                  _formatDuration(widget.segment.duration),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    color: Colors.white70,
+                    fontFamily: 'monospace',
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          // Delete Button
+          IconButton(
+            icon: const Icon(Icons.delete, color: Colors.redAccent, size: 20),
+            onPressed: widget.onDelete,
+          ),
+        ],
+      ),
+    );
+  }
+}
