@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../models/segment.dart';
 import '../services/persistence_service.dart';
 import 'timer_screen.dart';
@@ -202,9 +203,7 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 
   void _showDurationPicker(TimerSegment segment) {
-    final int initialMin = segment.duration.inMinutes;
-    final int initialSec = segment.duration.inSeconds % 60;
-    String digits = "${initialMin.toString().padLeft(2, '0')}${initialSec.toString().padLeft(2, '0')}";
+    String digits = "0000";
 
     showModalBottomSheet(
       context: context,
@@ -216,163 +215,219 @@ class _SetupScreenState extends State<SetupScreen> {
             final displayMin = digits.substring(0, 2);
             final displaySec = digits.substring(2, 4);
 
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              decoration: const BoxDecoration(
-                color: Color(0xFF1E293B),
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Edit Duration - ${segment.name}',
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.close, color: Colors.white70),
-                          onPressed: () => Navigator.pop(context),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    
-                    // Big display of digits
-                    Center(
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        textBaseline: TextBaseline.alphabetic,
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
+            return Focus(
+              autofocus: true,
+              onKeyEvent: (FocusNode node, KeyEvent event) {
+                if (event is KeyDownEvent) {
+                  final key = event.logicalKey;
+                  if (key == LogicalKeyboardKey.backspace) {
+                    setModalState(() {
+                      digits = '0${digits.substring(0, digits.length - 1)}';
+                    });
+                    return KeyEventResult.handled;
+                  } else if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
+                    final int m = int.parse(displayMin);
+                    final int s = int.parse(displaySec);
+                    final totalSeconds = (m * 60) + s;
+                    if (totalSeconds <= 0) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Duration must be greater than 0.')),
+                      );
+                      return KeyEventResult.handled;
+                    }
+                    setState(() {
+                      final idx = _segments.indexWhere((s) => s.id == segment.id);
+                      if (idx != -1) {
+                        _segments[idx] = segment.copyWith(duration: Duration(seconds: totalSeconds));
+                      }
+                    });
+                    _saveSettings();
+                    Navigator.pop(context);
+                    return KeyEventResult.handled;
+                  }
+
+                  int? digit;
+                  if (key == LogicalKeyboardKey.digit0 || key == LogicalKeyboardKey.numpad0) digit = 0;
+                  else if (key == LogicalKeyboardKey.digit1 || key == LogicalKeyboardKey.numpad1) digit = 1;
+                  else if (key == LogicalKeyboardKey.digit2 || key == LogicalKeyboardKey.numpad2) digit = 2;
+                  else if (key == LogicalKeyboardKey.digit3 || key == LogicalKeyboardKey.numpad3) digit = 3;
+                  else if (key == LogicalKeyboardKey.digit4 || key == LogicalKeyboardKey.numpad4) digit = 4;
+                  else if (key == LogicalKeyboardKey.digit5 || key == LogicalKeyboardKey.numpad5) digit = 5;
+                  else if (key == LogicalKeyboardKey.digit6 || key == LogicalKeyboardKey.numpad6) digit = 6;
+                  else if (key == LogicalKeyboardKey.digit7 || key == LogicalKeyboardKey.numpad7) digit = 7;
+                  else if (key == LogicalKeyboardKey.digit8 || key == LogicalKeyboardKey.numpad8) digit = 8;
+                  else if (key == LogicalKeyboardKey.digit9 || key == LogicalKeyboardKey.numpad9) digit = 9;
+
+                  if (digit != null) {
+                    setModalState(() {
+                      digits = '$digits$digit';
+                      if (digits.length > 4) {
+                        digits = digits.substring(digits.length - 4);
+                      }
+                    });
+                    return KeyEventResult.handled;
+                  }
+                }
+                return KeyEventResult.ignored;
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                decoration: const BoxDecoration(
+                  color: Color(0xFF1E293B),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            displayMin,
+                            'Edit Duration - ${segment.name}',
                             style: const TextStyle(
-                              fontSize: 54,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.white,
-                              fontFamily: 'monospace',
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          const Text(
-                            'm',
-                            style: TextStyle(
-                              fontSize: 20,
-                              color: Colors.white54,
+                              fontSize: 18,
                               fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Text(
-                            displaySec,
-                            style: const TextStyle(
-                              fontSize: 54,
-                              fontWeight: FontWeight.w900,
                               color: Colors.white,
-                              fontFamily: 'monospace',
                             ),
                           ),
-                          const SizedBox(width: 4),
-                          const Text(
-                            's',
-                            style: TextStyle(
-                              fontSize: 20,
-                              color: Colors.white54,
-                              fontWeight: FontWeight.bold,
-                            ),
+                          IconButton(
+                            icon: const Icon(Icons.close, color: Colors.white70),
+                            onPressed: () => Navigator.pop(context),
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: 24),
-                    
-                    // Custom Shifting numeric keypad grid
-                    GridView.count(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      crossAxisCount: 3,
-                      childAspectRatio: 2.3,
-                      mainAxisSpacing: 10,
-                      crossAxisSpacing: 10,
-                      children: [
-                        for (var i = 1; i <= 9; i++)
-                          _buildKeypadButton('$i', () {
+                      const SizedBox(height: 16),
+                      
+                      // Big display of digits
+                      Center(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          textBaseline: TextBaseline.alphabetic,
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          children: [
+                            Text(
+                              displayMin,
+                              style: const TextStyle(
+                                fontSize: 54,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                                fontFamily: 'monospace',
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Text(
+                              'm',
+                              style: TextStyle(
+                                fontSize: 20,
+                                color: Colors.white54,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              displaySec,
+                              style: const TextStyle(
+                                fontSize: 54,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.white,
+                                fontFamily: 'monospace',
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            const Text(
+                              's',
+                              style: TextStyle(
+                                fontSize: 20,
+                                color: Colors.white54,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      
+                      // Custom Shifting numeric keypad grid
+                      GridView.count(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        crossAxisCount: 3,
+                        childAspectRatio: 2.3,
+                        mainAxisSpacing: 10,
+                        crossAxisSpacing: 10,
+                        children: [
+                          for (var i = 1; i <= 9; i++)
+                            _buildKeypadButton('$i', () {
+                              setModalState(() {
+                                digits = '$digits$i';
+                                if (digits.length > 4) {
+                                  digits = digits.substring(digits.length - 4);
+                                }
+                              });
+                            }),
+                          _buildKeypadButton('00', () {
                             setModalState(() {
-                              digits = '$digits$i';
+                              digits = '${digits}00';
                               if (digits.length > 4) {
                                 digits = digits.substring(digits.length - 4);
                               }
                             });
                           }),
-                        _buildKeypadButton('00', () {
-                          setModalState(() {
-                            digits = '${digits}00';
-                            if (digits.length > 4) {
-                              digits = digits.substring(digits.length - 4);
+                          _buildKeypadButton('0', () {
+                            setModalState(() {
+                              digits = '${digits}0';
+                              if (digits.length > 4) {
+                                digits = digits.substring(digits.length - 4);
+                              }
+                            });
+                          }),
+                          _buildKeypadIconButton(Icons.backspace_outlined, () {
+                            setModalState(() {
+                              digits = '0${digits.substring(0, digits.length - 1)}';
+                            });
+                          }),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      
+                      // Confirm button
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.blueAccent,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 18),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () {
+                          final int m = int.parse(displayMin);
+                          final int s = int.parse(displaySec);
+                          final totalSeconds = (m * 60) + s;
+                          if (totalSeconds <= 0) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Duration must be greater than 0.')),
+                            );
+                            return;
+                          }
+                          setState(() {
+                            final idx = _segments.indexWhere((s) => s.id == segment.id);
+                            if (idx != -1) {
+                              _segments[idx] = segment.copyWith(duration: Duration(seconds: totalSeconds));
                             }
                           });
-                        }),
-                        _buildKeypadButton('0', () {
-                          setModalState(() {
-                            digits = '${digits}0';
-                            if (digits.length > 4) {
-                              digits = digits.substring(digits.length - 4);
-                            }
-                          });
-                        }),
-                        _buildKeypadIconButton(Icons.backspace_outlined, () {
-                          setModalState(() {
-                            digits = '0${digits.substring(0, digits.length - 1)}';
-                          });
-                        }),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-                    
-                    // Confirm button
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.blueAccent,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 18),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          _saveSettings();
+                          Navigator.pop(context);
+                        },
+                        child: const Text(
+                          'Confirm',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                       ),
-                      onPressed: () {
-                        final int m = int.parse(displayMin);
-                        final int s = int.parse(displaySec);
-                        final totalSeconds = (m * 60) + s;
-                        if (totalSeconds <= 0) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Duration must be greater than 0.')),
-                          );
-                          return;
-                        }
-                        setState(() {
-                          final idx = _segments.indexWhere((s) => s.id == segment.id);
-                          if (idx != -1) {
-                            _segments[idx] = segment.copyWith(duration: Duration(seconds: totalSeconds));
-                          }
-                        });
-                        _saveSettings();
-                        Navigator.pop(context);
-                      },
-                      child: const Text(
-                        'Confirm',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             );
@@ -447,9 +502,37 @@ class _SetupScreenState extends State<SetupScreen> {
                             Icon(Icons.hourglass_empty, size: 64, color: Colors.white.withValues(alpha: 0.2)),
                             const SizedBox(height: 16),
                             const Text(
-                              'No segments yet.\nAdd one below!',
+                              'No segments yet.',
                               textAlign: TextAlign.center,
                               style: TextStyle(color: Colors.white60, fontSize: 16),
+                            ),
+                            const SizedBox(height: 24),
+                            ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.blueAccent.withValues(alpha: 0.1),
+                                foregroundColor: Colors.blueAccent,
+                                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  side: BorderSide(color: Colors.blueAccent.withValues(alpha: 0.4), width: 1.5),
+                                ),
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  _segments.add(TimerSegment(
+                                    id: DateTime.now().millisecondsSinceEpoch.toString(),
+                                    name: 'New Segment',
+                                    duration: const Duration(seconds: 30),
+                                    color: _presetColors[0],
+                                  ));
+                                });
+                                _saveSettings();
+                              },
+                              icon: const Icon(Icons.add),
+                              label: const Text(
+                                'ADD SEGMENT',
+                                style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.0),
+                              ),
                             ),
                           ],
                         ),

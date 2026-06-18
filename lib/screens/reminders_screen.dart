@@ -215,7 +215,6 @@ class _RemindersScreenState extends State<RemindersScreen> {
               messenger.showSnackBar(
                 SnackBar(
                   content: Text('Reminder "${result.label}" created'),
-                  backgroundColor: const Color(0xFF1E293B),
                 ),
               );
             }
@@ -311,7 +310,6 @@ class _RemindersScreenState extends State<RemindersScreen> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text('Deleted reminder "${reminder.label}"'),
-                backgroundColor: const Color(0xFF1E293B),
               ),
             );
           }
@@ -341,7 +339,6 @@ class _RemindersScreenState extends State<RemindersScreen> {
                 messenger.showSnackBar(
                   SnackBar(
                     content: Text('Reminder "${result.label}" updated'),
-                    backgroundColor: const Color(0xFF1E293B),
                   ),
                 );
               }

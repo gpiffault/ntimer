@@ -164,24 +164,16 @@ class _TimerScreenState extends State<TimerScreen> {
   }
 
   String _formatDuration(Duration duration) {
-    final minutes = duration.inMinutes.toString().padLeft(2, '0');
-    final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
+    if (duration.isNegative) return "00:00";
+    final totalCeilSeconds = (duration.inMilliseconds / 1000.0).ceil();
+    final minutes = (totalCeilSeconds ~/ 60).toString().padLeft(2, '0');
+    final seconds = (totalCeilSeconds % 60).toString().padLeft(2, '0');
     return '$minutes:$seconds';
   }
 
   String _formatCountdown(Duration duration, Duration elapsed) {
     final remaining = duration - elapsed;
-    if (remaining.isNegative) return "00:00";
-    
-    // For values less than 10 seconds, we can show decimal seconds for high-end styling
-    final double remainingDouble = remaining.inMilliseconds / 1000.0;
-    if (remainingDouble < 10.0 && remainingDouble > 0) {
-      return remainingDouble.toStringAsFixed(1);
-    }
-    
-    final minutes = remaining.inMinutes.toString().padLeft(2, '0');
-    final seconds = (remaining.inSeconds % 60).toString().padLeft(2, '0');
-    return '$minutes:$seconds';
+    return _formatDuration(remaining);
   }
 
   @override

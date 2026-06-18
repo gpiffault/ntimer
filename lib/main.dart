@@ -46,6 +46,10 @@ class TimerEdApp extends StatelessWidget {
           secondary: Colors.cyanAccent,
           surface: Color(0xFF1E293B),
         ),
+        snackBarTheme: const SnackBarThemeData(
+          backgroundColor: Color(0xFF1E293B),
+          contentTextStyle: TextStyle(color: Colors.white),
+        ),
       ),
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
