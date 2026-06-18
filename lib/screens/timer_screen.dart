@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import '../models/segment.dart';
 import '../services/audio_service.dart';
 import '../widgets/workout_painter.dart';
@@ -78,6 +79,9 @@ class _TimerScreenState extends State<TimerScreen> {
     // Initialize audio service (runs once)
     _audioService.init();
 
+    // Prevent screen from going to sleep while timer is running
+    WakelockPlus.enable();
+
     _stopwatch.start();
 
     // 50ms tick rate for high-precision timer updates and smooth animations
@@ -149,6 +153,8 @@ class _TimerScreenState extends State<TimerScreen> {
   void _finishWorkout() {
     _timer?.cancel();
     _stopwatch.stop();
+    // Allow screen to sleep again when the workout is finished
+    WakelockPlus.disable();
     setState(() {
       _isFinished = true;
       _totalWorkoutElapsed = _totalWorkoutDuration;
@@ -182,6 +188,8 @@ class _TimerScreenState extends State<TimerScreen> {
   void dispose() {
     _timer?.cancel();
     _stopwatch.stop();
+    // Ensure screen can sleep when leaving the timer screen
+    WakelockPlus.disable();
     super.dispose();
   }
 
