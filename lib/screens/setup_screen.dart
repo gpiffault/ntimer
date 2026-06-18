@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/segment.dart';
 import '../services/persistence_service.dart';
 import 'timer_screen.dart';
+import '../widgets/app_drawer.dart';
 
 class SetupScreen extends StatefulWidget {
   const SetupScreen({super.key});
@@ -11,6 +12,7 @@ class SetupScreen extends StatefulWidget {
 }
 
 class _SetupScreenState extends State<SetupScreen> {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final List<TimerSegment> _segments = [
     TimerSegment(
       id: 'work_default',
@@ -383,6 +385,8 @@ class _SetupScreenState extends State<SetupScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      key: _scaffoldKey,
+      drawer: const AppDrawer(currentRoute: 'timer'),
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
@@ -396,26 +400,37 @@ class _SetupScreenState extends State<SetupScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Header
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 20.0),
+                child: Row(
                   children: [
-                    Text(
-                      'TimerEd',
-                      style: TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                        letterSpacing: 0.5,
-                      ),
+                    IconButton(
+                      icon: const Icon(Icons.menu, color: Colors.white, size: 28),
+                      onPressed: () => _scaffoldKey.currentState?.openDrawer(),
                     ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Design your exercise segments and repeats',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.white60,
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'TimerEd',
+                            style: TextStyle(
+                              fontSize: 32,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Design your exercise segments and repeats',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.white60,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],

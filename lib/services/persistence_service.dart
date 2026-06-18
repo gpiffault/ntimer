@@ -2,11 +2,13 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/segment.dart';
+import '../models/reminder.dart';
 
 class PersistenceService {
   static const String _keySegments = 'timer_segments';
   static const String _keyRepeats = 'timer_repeats';
   static const String _keySound = 'timer_sound';
+  static const String _keyReminders = 'reminders_list';
 
   Future<void> saveSettings({
     required List<TimerSegment> segments,
@@ -54,4 +56,34 @@ class PersistenceService {
       return null;
     }
   }
+
+  Future<void> saveReminders(List<Reminder> reminders) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final remindersJson = jsonEncode(reminders.map((r) => r.toJson()).toList());
+      await prefs.setString(_keyReminders, remindersJson);
+    } catch (e) {
+      debugPrint('Error saving reminders: $e');
+    }
+  }
+
+  Future<List<Reminder>> loadReminders() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!prefs.containsKey(_keyReminders)) {
+        return [];
+      }
+      final remindersJson = prefs.getString(_keyReminders);
+      if (remindersJson == null) return [];
+
+      final List<dynamic> decodedList = jsonDecode(remindersJson);
+      return decodedList
+          .map((item) => Reminder.fromJson(item as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      debugPrint('Error loading reminders: $e');
+      return [];
+    }
+  }
 }
+
