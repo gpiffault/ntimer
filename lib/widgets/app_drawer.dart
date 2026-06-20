@@ -85,6 +85,7 @@ class AppDrawer extends StatelessWidget {
                 }
               },
             ),
+
             _buildDrawerItem(
               context: context,
               icon: Icons.notifications_none_rounded,

@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/segment.dart';
+import '../models/timer_preset.dart';
 import '../services/persistence_service.dart';
 import 'timer_screen.dart';
+import 'presets_screen.dart';
 import '../widgets/app_drawer.dart';
 
 class SetupScreen extends StatefulWidget {
-  const SetupScreen({super.key});
+  final TimerPreset? initialPreset;
+
+  const SetupScreen({super.key, this.initialPreset});
 
   @override
   State<SetupScreen> createState() => _SetupScreenState();
@@ -33,30 +37,324 @@ class _SetupScreenState extends State<SetupScreen> {
   bool _isSoundEnabled = true;
   final PersistenceService _persistenceService = PersistenceService();
 
+  // Preset tracking
+  TimerPreset? _currentPreset;
+  bool _isDirty = false;
+
   @override
   void initState() {
     super.initState();
+    if (widget.initialPreset != null) {
+      _applyPreset(widget.initialPreset!, markDirty: false);
+    }
     _loadSavedSettings();
   }
 
+  void _applyPreset(TimerPreset preset, {bool markDirty = false}) {
+    _segments.clear();
+    _segments.addAll(preset.segments.map((s) => s.copyWith(
+      id: '${DateTime.now().millisecondsSinceEpoch}_${_segments.length}',
+    )));
+    _repeats = preset.repeats;
+    _currentPreset = preset;
+    _isDirty = markDirty;
+  }
+
   Future<void> _loadSavedSettings() async {
+    // If we have an initial preset, skip loading from shared prefs
+    if (widget.initialPreset != null) {
+      _persistSettings();
+      return;
+    }
     final saved = await _persistenceService.loadSettings();
     if (saved != null) {
+      final activePresetId = saved['activePresetId'] as String?;
+      final isDirty = saved['isDirty'] as bool? ?? false;
+      TimerPreset? matchedPreset;
+
+      if (activePresetId != null) {
+        final presets = await _persistenceService.loadPresets();
+        final matches = presets.where((p) => p.id == activePresetId);
+        if (matches.isNotEmpty) {
+          matchedPreset = matches.first;
+        }
+      }
+
       setState(() {
         _segments.clear();
         _segments.addAll(saved['segments'] as List<TimerSegment>);
         _repeats = saved['repeats'] as int;
         _isSoundEnabled = saved['isSoundEnabled'] as bool;
+        _currentPreset = matchedPreset;
+        _isDirty = matchedPreset != null ? isDirty : false;
       });
     }
   }
 
   void _saveSettings() {
+    _markDirty();
+    _persistSettings();
+  }
+
+  /// Persists current settings without marking as dirty.
+  void _persistSettings() {
     _persistenceService.saveSettings(
       segments: _segments,
       repeats: _repeats,
       isSoundEnabled: _isSoundEnabled,
+      activePresetId: _currentPreset?.id,
+      isDirty: _isDirty,
     );
+  }
+
+  void _markDirty() {
+    if (!_isDirty) {
+      setState(() => _isDirty = true);
+    }
+  }
+
+  /// Returns true if the user chose to save or discard, false if cancelled.
+  Future<bool> _checkUnsavedChanges() async {
+    if (!_isDirty) return true;
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1E293B),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Unsaved Changes',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
+        content: const Text(
+          'You have unsaved changes. What would you like to do?',
+          style: TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'cancel'),
+            child: const Text('Cancel', style: TextStyle(color: Colors.white60)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, 'discard'),
+            child: const Text('Discard', style: TextStyle(color: Colors.redAccent)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.blueAccent,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            onPressed: () => Navigator.pop(context, 'save'),
+            child: const Text('Save', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+    );
+    if (result == 'save') {
+      final saved = await _doSavePreset();
+      return saved;
+    } else if (result == 'discard') {
+      return true;
+    }
+    return false; // cancelled
+  }
+
+  Future<bool> _doSavePreset() async {
+    if (_currentPreset != null) {
+      // Update existing preset in-place
+      final updated = _currentPreset!.copyWith(
+        segments: List<TimerSegment>.from(_segments),
+        repeats: _repeats,
+      );
+      final presets = await _persistenceService.loadPresets();
+      final idx = presets.indexWhere((p) => p.id == updated.id);
+      if (idx != -1) {
+        presets[idx] = updated;
+      } else {
+        presets.add(updated);
+      }
+      await _persistenceService.savePresets(presets);
+      setState(() {
+        _currentPreset = updated;
+        _isDirty = false;
+      });
+      _persistSettings();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Preset "${updated.name}" saved')),
+        );
+      }
+      return true;
+    } else {
+      // No preset yet — ask for name
+      return await _showNameDialogAndSave();
+    }
+  }
+
+  Future<bool> _showNameDialogAndSave() async {
+    final nameController = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFF1E293B),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text(
+            'Save Preset',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          ),
+          content: TextField(
+            controller: nameController,
+            autofocus: true,
+            style: const TextStyle(color: Colors.white),
+            decoration: InputDecoration(
+              hintText: 'Preset name',
+              hintStyle: const TextStyle(color: Colors.white30),
+              filled: true,
+              fillColor: const Color(0xFF0F172A),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            ),
+            onSubmitted: (value) {
+              final trimmed = value.trim();
+              if (trimmed.isNotEmpty) Navigator.pop(context, trimmed);
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel', style: TextStyle(color: Colors.white60)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.blueAccent,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              onPressed: () {
+                final trimmed = nameController.text.trim();
+                if (trimmed.isNotEmpty) Navigator.pop(context, trimmed);
+              },
+              child: const Text('Save', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        );
+      },
+    );
+    if (name == null || name.isEmpty) return false;
+    final preset = TimerPreset(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      name: name,
+      segments: List<TimerSegment>.from(_segments),
+      repeats: _repeats,
+      createdAt: DateTime.now(),
+    );
+    final presets = await _persistenceService.loadPresets();
+    presets.add(preset);
+    await _persistenceService.savePresets(presets);
+    setState(() {
+      _currentPreset = preset;
+      _isDirty = false;
+    });
+    _persistSettings();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Preset "$name" saved')),
+      );
+    }
+    return true;
+  }
+
+  void _onMenuSavePreset() {
+    if (_segments.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Add at least one segment before saving.')),
+      );
+      return;
+    }
+    _doSavePreset();
+  }
+
+  void _onMenuNewPreset() async {
+    final proceed = await _checkUnsavedChanges();
+    if (!proceed || !mounted) return;
+    setState(() {
+      _segments.clear();
+      _repeats = 6;
+      _currentPreset = null;
+      _isDirty = false;
+    });
+    _persistSettings();
+  }
+
+  void _onMenuDeletePreset() async {
+    if (_currentPreset == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No preset to delete.')),
+      );
+      return;
+    }
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1E293B),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Delete Preset',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          'Delete "${_currentPreset!.name}"? This cannot be undone.',
+          style: const TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel', style: TextStyle(color: Colors.white60)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete', style: TextStyle(color: Colors.redAccent)),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+    final presets = await _persistenceService.loadPresets();
+    presets.removeWhere((p) => p.id == _currentPreset!.id);
+    await _persistenceService.savePresets(presets);
+    final deletedName = _currentPreset!.name;
+    setState(() {
+      _currentPreset = null;
+      _isDirty = false;
+    });
+    _persistSettings();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Preset "$deletedName" deleted')),
+      );
+    }
+  }
+
+  void _navigateToPresets() async {
+    final result = await Navigator.push<TimerPreset>(
+      context,
+      MaterialPageRoute(builder: (context) => const PresetsScreen()),
+    );
+    if (result != null && mounted) {
+      final proceed = await _checkUnsavedChanges();
+      if (!proceed || !mounted) return;
+      setState(() {
+        _applyPreset(result, markDirty: false);
+      });
+      _persistSettings();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Loaded "${result.name}"')),
+      );
+    }
   }
 
   // Predefined beautiful neon colors for the color picker
@@ -464,29 +762,88 @@ class _SetupScreenState extends State<SetupScreen> {
                       onPressed: () => _scaffoldKey.currentState?.openDrawer(),
                     ),
                     const SizedBox(width: 8),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'TimerEd',
-                            style: TextStyle(
-                              fontSize: 32,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.white,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Design your exercise segments and repeats',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.white60,
-                            ),
-                          ),
-                        ],
+                    Expanded(
+                      child: const Text(
+                        'TimerEd',
+                        style: TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.white,
+                          letterSpacing: 0.5,
+                        ),
                       ),
+                    ),
+                    if (_currentPreset != null)
+                      Flexible(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 4.0),
+                            child: Text(
+                              '${_currentPreset!.name}${_isDirty ? ' •' : ''}',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.white38,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                              textAlign: TextAlign.right,
+                            ),
+                          ),
+                        ),
+                      ),
+                    IconButton(
+                      icon: const Icon(Icons.bookmarks_outlined, color: Colors.white70, size: 24),
+                      tooltip: 'Presets',
+                      onPressed: _navigateToPresets,
+                    ),
+                    PopupMenuButton<String>(
+                      icon: const Icon(Icons.more_vert, color: Colors.white70, size: 24),
+                      color: const Color(0xFF1E293B),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      onSelected: (value) {
+                        switch (value) {
+                          case 'save':
+                            _onMenuSavePreset();
+                          case 'new':
+                            _onMenuNewPreset();
+                          case 'delete':
+                            _onMenuDeletePreset();
+                        }
+                      },
+                      itemBuilder: (context) => [
+                        const PopupMenuItem(
+                          value: 'save',
+                          child: Row(
+                            children: [
+                              Icon(Icons.save_outlined, color: Colors.white70, size: 20),
+                              SizedBox(width: 12),
+                              Text('Save Preset', style: TextStyle(color: Colors.white)),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuItem(
+                          value: 'new',
+                          child: Row(
+                            children: [
+                              Icon(Icons.add_circle_outline, color: Colors.white70, size: 20),
+                              SizedBox(width: 12),
+                              Text('New Preset', style: TextStyle(color: Colors.white)),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuItem(
+                          value: 'delete',
+                          child: Row(
+                            children: [
+                              Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
+                              SizedBox(width: 12),
+                              Text('Delete Preset', style: TextStyle(color: Colors.redAccent)),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
