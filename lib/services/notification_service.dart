@@ -83,12 +83,12 @@ class NotificationService {
       try {
         await _notificationsPlugin.zonedSchedule(
           id: notificationId,
-          title: 'TimerEd Reminder',
+          title: 'NTimer Reminder',
           body: reminder.label,
           scheduledDate: tzDateTime,
           notificationDetails: const NotificationDetails(
             android: AndroidNotificationDetails(
-              'timer_ed_reminders_channel',
+              'ntimer_reminders_channel',
               'Reminders',
               channelDescription: 'Workout and feature reminders',
               importance: Importance.high,

@@ -1,4 +1,4 @@
-# timered
+# ntimer
 
 A new Flutter project.
 

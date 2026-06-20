@@ -44,7 +44,7 @@ class AppDrawer extends StatelessWidget {
                       ),
                       const SizedBox(width: 12),
                       const Text(
-                        'TimerEd',
+                        'NTimer',
                         style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w900,

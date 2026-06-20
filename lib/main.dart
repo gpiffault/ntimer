@@ -23,16 +23,16 @@ void main() async {
   final reminders = await persistenceService.loadReminders();
   await notificationService.rescheduleAllReminders(reminders);
 
-  runApp(const TimerEdApp());
+  runApp(const NTimerApp());
 }
 
-class TimerEdApp extends StatelessWidget {
-  const TimerEdApp({super.key});
+class NTimerApp extends StatelessWidget {
+  const NTimerApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'TimerEd',
+      title: 'NTimer',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,

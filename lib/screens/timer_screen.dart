@@ -38,6 +38,7 @@ class _TimerScreenState extends State<TimerScreen> {
   final Set<int> _playedBeeps = {};
   
   bool _isFinished = false;
+  bool _isPaused = false;
   late bool _isSoundEnabled;
 
   @override
@@ -88,6 +89,27 @@ class _TimerScreenState extends State<TimerScreen> {
     _timer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
       if (_isFinished) return;
       _tick();
+    });
+  }
+
+  void _pauseTimer() {
+    _timer?.cancel();
+    _stopwatch.stop();
+    WakelockPlus.disable();
+    setState(() {
+      _isPaused = true;
+    });
+  }
+
+  void _resumeTimer() {
+    WakelockPlus.enable();
+    _stopwatch.start();
+    _timer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
+      if (_isFinished) return;
+      _tick();
+    });
+    setState(() {
+      _isPaused = false;
     });
   }
 
@@ -362,7 +384,7 @@ class _TimerScreenState extends State<TimerScreen> {
                       // Empty widget to balance the row and keep stop button centered
                       const SizedBox(width: 48),
                       
-                      // Centered Stop Button
+                      // Centered Play/Pause Button
                       Container(
                         width: 76,
                         height: 76,
@@ -370,7 +392,9 @@ class _TimerScreenState extends State<TimerScreen> {
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.redAccent.withValues(alpha: 0.3),
+                              color: _isPaused
+                                  ? Colors.blueAccent.withValues(alpha: 0.3)
+                                  : Colors.amber.withValues(alpha: 0.3),
                               blurRadius: 18,
                               spreadRadius: 2,
                             ),
@@ -378,13 +402,13 @@ class _TimerScreenState extends State<TimerScreen> {
                         ),
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.redAccent,
+                            backgroundColor: _isPaused ? Colors.blueAccent : Colors.amber,
                             foregroundColor: Colors.white,
                             shape: const CircleBorder(),
                             padding: EdgeInsets.zero,
                           ),
-                          onPressed: () => Navigator.pop(context),
-                          child: const Icon(Icons.stop, size: 36),
+                          onPressed: _isPaused ? _resumeTimer : _pauseTimer,
+                          child: Icon(_isPaused ? Icons.play_arrow : Icons.pause, size: 36),
                         ),
                       ),
                       

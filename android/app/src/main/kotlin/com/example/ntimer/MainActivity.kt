@@ -1,4 +1,4 @@
-package com.example.timered
+package com.example.ntimer
 
 import io.flutter.embedding.android.FlutterActivity
 

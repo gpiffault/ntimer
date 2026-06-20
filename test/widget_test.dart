@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:timered/main.dart';
+import 'package:ntimer/main.dart';
 
 void main() {
-  testWidgets('TimerEd app smoke test', (WidgetTester tester) async {
+  testWidgets('NTimer app smoke test', (WidgetTester tester) async {
     // Mock SharedPreferences values before pumping the widget
     SharedPreferences.setMockInitialValues({});
 
     // Build our app and trigger a frame.
-    await tester.pumpWidget(const TimerEdApp());
+    await tester.pumpWidget(const NTimerApp());
 
     // Verify that the title is displayed.
-    expect(find.text('TimerEd'), findsOneWidget);
+    expect(find.text('NTimer'), findsOneWidget);
 
     // Verify that the default workout segments ("Work" and "Rest") are displayed.
     expect(find.text('Work'), findsOneWidget);

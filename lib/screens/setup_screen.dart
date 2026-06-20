@@ -764,7 +764,7 @@ class _SetupScreenState extends State<SetupScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: const Text(
-                        'TimerEd',
+                        'NTimer',
                         style: TextStyle(
                           fontSize: 32,
                           fontWeight: FontWeight.w900,
