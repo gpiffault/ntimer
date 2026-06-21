@@ -18,20 +18,7 @@ class SetupScreen extends StatefulWidget {
 
 class _SetupScreenState extends State<SetupScreen> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  final List<TimerSegment> _segments = [
-    TimerSegment(
-      id: 'work_default',
-      name: 'Work',
-      duration: const Duration(seconds: 40),
-      color: const Color(0xFFFF5252), // Red Accent
-    ),
-    TimerSegment(
-      id: 'rest_default',
-      name: 'Rest',
-      duration: const Duration(seconds: 20),
-      color: const Color(0xFF69F0AE), // Green Accent
-    ),
-  ];
+  final List<TimerSegment> _segments = [];
 
   int _repeats = 6;
   bool _isSoundEnabled = true;
@@ -69,6 +56,11 @@ class _SetupScreenState extends State<SetupScreen> {
     super.initState();
     if (widget.initialPreset != null) {
       _applyPreset(widget.initialPreset!, markDirty: false);
+    } else {
+      _addSegment();
+      _addSegment();
+      _baselineSegments = List<TimerSegment>.from(_segments);
+      _baselineRepeats = _repeats;
     }
     _loadSavedSettings();
   }
@@ -415,6 +407,27 @@ class _SetupScreenState extends State<SetupScreen> {
     const Color(0xFFFF4081), // Pink
     const Color(0xFF18FFFF), // Cyan
   ];
+
+  // Predefined default names for new segments
+  final List<String> _presetNames = [
+    'Work',
+    'Rest',
+    'Run',
+    'Jump',
+    'Drink',
+    'Eat',
+    'Sing',
+    'Sleep',
+  ];
+
+  void _addSegment() {
+    _segments.add(TimerSegment(
+      id: '${DateTime.now().millisecondsSinceEpoch}_${_segments.length}',
+      name: _presetNames[_segments.length % _presetNames.length],
+      duration: const Duration(seconds: 30),
+      color: _presetColors[_segments.length % _presetColors.length],
+    ));
+  }
 
   // Helper methods to build custom keypad buttons
   Widget _buildKeypadButton(String label, VoidCallback onTap) {
@@ -944,12 +957,7 @@ class _SetupScreenState extends State<SetupScreen> {
                               ),
                               onPressed: () {
                                 setState(() {
-                                  _segments.add(TimerSegment(
-                                    id: DateTime.now().millisecondsSinceEpoch.toString(),
-                                    name: 'New Segment',
-                                    duration: const Duration(seconds: 30),
-                                    color: _presetColors[0],
-                                  ));
+                                  _addSegment();
                                 });
                                 _saveSettings();
                               },
@@ -1001,12 +1009,7 @@ class _SetupScreenState extends State<SetupScreen> {
                                 child: InkWell(
                                   onTap: () {
                                     setState(() {
-                                      _segments.add(TimerSegment(
-                                        id: DateTime.now().millisecondsSinceEpoch.toString(),
-                                        name: 'New Segment',
-                                        duration: const Duration(seconds: 30),
-                                        color: _presetColors[_segments.length % _presetColors.length],
-                                      ));
+                                      _addSegment();
                                     });
                                     _saveSettings();
                                   },

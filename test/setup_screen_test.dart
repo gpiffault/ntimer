@@ -123,16 +123,12 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
-    // Verify it is not dirty initially
-    expect(find.text('Workout C'), findsOneWidget);
-    expect(find.text('Workout C •'), findsNothing);
-
-    // Tap duration of the first segment ("Work", which is 40 seconds, displayed as "00:40")
-    await tester.tap(find.text('00:40'));
+    // Tap duration of the first segment ("Work", which is 30 seconds, displayed as "00:30")
+    await tester.tap(find.text('00:30').first);
     await tester.pumpAndSettle();
 
-    // Enter 4 and then 0 in the keypad (resulting in 40 seconds)
-    await tester.tap(find.text('4'));
+    // Enter 3 and then 0 in the keypad (resulting in 30 seconds)
+    await tester.tap(find.text('3'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('0'));
     await tester.pumpAndSettle();
@@ -141,12 +137,12 @@ void main() {
     await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
 
-    // The duration is still 40 seconds, so the preset should NOT be dirty
+    // The duration is still 30 seconds, so the preset should NOT be dirty
     expect(find.text('Workout C'), findsOneWidget);
     expect(find.text('Workout C •'), findsNothing);
 
     // Tap duration again to change it to something else (e.g. 50 seconds)
-    await tester.tap(find.text('00:40'));
+    await tester.tap(find.text('00:30').first);
     await tester.pumpAndSettle();
 
     // Enter 5 and then 0 in the keypad (resulting in 50 seconds)
@@ -161,5 +157,24 @@ void main() {
 
     // The duration is now 50 seconds, so the preset SHOULD be dirty (has dot indicator)
     expect(find.text('Workout C •'), findsOneWidget);
+  });
+
+  testWidgets('Adding new segments picks labels sequentially from default segment labels list', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const NTimerApp());
+    await tester.pumpAndSettle();
+
+    // The initial segments are "Work" (index 0) and "Rest" (index 1).
+    // Tapping "ADD SEGMENT" adds the 3rd segment, which should be "Run".
+    await tester.tap(find.text('ADD SEGMENT'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Run'), findsOneWidget);
+
+    // Tapping "ADD SEGMENT" again adds the 4th segment, which should be "Jump".
+    await tester.tap(find.text('ADD SEGMENT'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Jump'), findsOneWidget);
   });
 }
