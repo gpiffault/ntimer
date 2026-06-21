@@ -1,0 +1,346 @@
+{
+  "appName": "NTimer",
+  "appSubtitle": "Your structured routines helper",
+  "menuTimer": "Timer",
+  "menuReminders": "Reminders",
+  "presetsTitle": "Presets",
+  "noPresets": "No saved presets yet.",
+  "savePresetHint": "Save a preset from the timer setup screen.",
+  "deletePreset": "Delete Preset",
+  "deletePresetConfirm": "Delete '{name}'?",
+  "@deletePresetConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "presetDeleted": "Preset deleted",
+  "renamePreset": "Rename Preset",
+  "presetName": "Preset name",
+  "rename": "Rename",
+  "segmentsCount": "{count, plural, =1{1 segment} other{{count} segments}}",
+  "@segmentsCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "repeatsCount": "{count, plural, =1{1 repeat} other{{count} repeats}}",
+  "@repeatsCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "timerTitle": "Timer",
+  "unsavedChangesTitle": "Unsaved Changes",
+  "unsavedChangesContent": "You have unsaved changes. What would you like to do?",
+  "discard": "Discard",
+  "save": "Save",
+  "presetSaved": "Preset \"{name}\" saved",
+  "@presetSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savePresetTitle": "Save Preset",
+  "savePresetAsTitle": "Save Preset As",
+  "addSegmentBeforeSaving": "Add at least one segment before saving.",
+  "noPresetToDelete": "No preset to delete.",
+  "deletePresetTitle": "Delete Preset",
+  "deletePresetWarning": "Delete \"{name}\"? This cannot be undone.",
+  "@deletePresetWarning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "presetDeletedWithName": "Preset \"{name}\" deleted",
+  "@presetDeletedWithName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "loadedPreset": "Loaded \"{name}\"",
+  "@loadedPreset": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseColorTitle": "Choose Color - {name}",
+  "@chooseColorTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editDurationTitle": "Edit Duration - {name}",
+  "@editDurationTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "durationGreaterZero": "Duration must be greater than 0.",
+  "confirm": "Confirm",
+  "savePresetMenu": "Save Preset",
+  "savePresetAsMenu": "Save Preset as...",
+  "newPresetMenu": "New Preset",
+  "deletePresetMenu": "Delete Preset",
+  "noSegmentsYet": "No segments yet.",
+  "addSegmentBtn": "ADD SEGMENT",
+  "workoutRepeats": "Workout Repeats",
+  "addSegmentToStart": "Please add at least one segment to start the timer.",
+  "segmentLabelHint": "Segment Label",
+  "editReminder": "Edit Reminder",
+  "addReminder": "Add Reminder",
+  "label": "Label",
+  "labelHint": "e.g. Morning Workout",
+  "enterLabelValidator": "Please enter a label",
+  "reminderTime": "Reminder Time",
+  "whenNotificationTriggers": "When notification triggers",
+  "startDate": "Start Date",
+  "anchorDateRecurrence": "Anchor date for recurrence",
+  "recurrence": "Recurrence",
+  "repeatEvery": "Repeat every",
+  "invalidIntervalValidator": "Invalid",
+  "day": "day",
+  "days": "days",
+  "week": "week",
+  "weeks": "weeks",
+  "month": "month",
+  "months": "months",
+  "year": "year",
+  "years": "years",
+  "occursOn": "Occurs on",
+  "monthlyRule": "Monthly rule",
+  "onDayOfStartDate": "on day {day}",
+  "@onDayOfStartDate": {
+    "placeholders": {
+      "day": {
+        "type": "num"
+      }
+    }
+  },
+  "setEndDate": "Set End Date",
+  "endDate": "End Date",
+  "recurrenceCeasesHint": "Recurrence ceases after this date",
+  "chooseDate": "Choose Date",
+  "saveChangesBtn": "SAVE CHANGES",
+  "createReminderBtn": "CREATE REMINDER",
+  "reminderCreated": "Reminder \"{label}\" created",
+  "@reminderCreated": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "stayOnTrack": "Stay on track",
+  "noRemindersScheduled": "No reminders scheduled yet.\nAdd a reminder and receive local notifications.",
+  "deleteReminderTitle": "Delete Reminder?",
+  "deleteReminderConfirm": "Are you sure you want to delete \"{label}\"?",
+  "@deleteReminderConfirm": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelUppercase": "CANCEL",
+  "deleteUppercase": "DELETE",
+  "deletedReminder": "Deleted reminder \"{label}\"",
+  "@deletedReminder": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderUpdated": "Reminder \"{label}\" updated",
+  "@reminderUpdated": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "prepareSegment": "Prepare",
+  "workoutInProgress": "Workout in Progress",
+  "remainingInSegment": "REMAINING IN SEGMENT",
+  "totalTimeRemaining": "TOTAL TIME REMAINING",
+  "round": "ROUND",
+  "interval": "INTERVAL",
+  "workoutComplete": "WORKOUT COMPLETE!",
+  "awesomeJob": "Awesome job! You crushed your routine.",
+  "totalRepeatsStat": "Total Repeats",
+  "roundsCount": "{count, plural, =1{1 round} other{{count} rounds}}",
+  "@roundsCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "totalDurationStat": "Total Duration",
+  "workoutIntervalsStat": "Workout Intervals",
+  "intervalsCount": "{count, plural, =1{1 interval} other{{count} intervals}}",
+  "@intervalsCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "backToSetupBtn": "BACK TO SETUP",
+  "notificationTitle": "NTimer Reminder",
+  "weekdayShortLetters": "M,T,W,T,F,S,S",
+  "ordinals": "1st,2nd,3rd,4th,5th",
+  "freqDaily": "Daily",
+  "freqEveryDays": "Every {interval} days",
+  "@freqEveryDays": {
+    "placeholders": {
+      "interval": {
+        "type": "num"
+      }
+    }
+  },
+  "freqEveryDay": "Every day",
+  "freqEveryWeeksDaily": "Every {interval} weeks daily",
+  "@freqEveryWeeksDaily": {
+    "placeholders": {
+      "interval": {
+        "type": "num"
+      }
+    }
+  },
+  "freqWeeklyOn": "Weekly on {days}",
+  "@freqWeeklyOn": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "freqEveryWeeksOn": "Every {interval} weeks on {days}",
+  "@freqEveryWeeksOn": {
+    "placeholders": {
+      "interval": {
+        "type": "num"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "freqMonthly": "Monthly",
+  "freqEveryMonths": "Every {interval} months",
+  "@freqEveryMonths": {
+    "placeholders": {
+      "interval": {
+        "type": "num"
+      }
+    }
+  },
+  "freqMonthlyOnDay": "{freqText} on day {day}",
+  "@freqMonthlyOnDay": {
+    "placeholders": {
+      "freqText": {
+        "type": "String"
+      },
+      "day": {
+        "type": "num"
+      }
+    }
+  },
+  "freqMonthlyOnNth": "{freqText} on the {nth} {dow}",
+  "@freqMonthlyOnNth": {
+    "placeholders": {
+      "freqText": {
+        "type": "String"
+      },
+      "nth": {
+        "type": "String"
+      },
+      "dow": {
+        "type": "String"
+      }
+    }
+  },
+  "freqMonthlyOnLast": "{freqText} on the last {dow}",
+  "@freqMonthlyOnLast": {
+    "placeholders": {
+      "freqText": {
+        "type": "String"
+      },
+      "dow": {
+        "type": "String"
+      }
+    }
+  },
+  "freqAnnuallyOn": "Annually on {date}",
+  "@freqAnnuallyOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "freqEveryYearsOn": "Every {interval} years on {date}",
+  "@freqEveryYearsOn": {
+    "placeholders": {
+      "interval": {
+        "type": "num"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "presetWork": "Work",
+  "@presetWork": {
+    "description": "Default label for a work segment"
+  },
+  "presetRest": "Rest",
+  "@presetRest": {
+    "description": "Default label for a rest segment"
+  },
+  "presetRun": "Run",
+  "@presetRun": {
+    "description": "Default label for a running segment"
+  },
+  "presetJump": "Jump",
+  "@presetJump": {
+    "description": "Default label for a jumping segment"
+  },
+  "presetDrink": "Drink",
+  "@presetDrink": {
+    "description": "Default label for a drinking/hydration segment"
+  },
+  "presetEat": "Eat",
+  "@presetEat": {
+    "description": "Default label for an eating segment"
+  },
+  "presetSing": "Sing",
+  "@presetSing": {
+    "description": "Default label for a singing segment"
+  },
+  "presetSleep": "Sleep",
+  "@presetSleep": {
+    "description": "Default label for a sleeping/resting segment"
+  }
+}

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../models/reminder.dart';
 import '../services/persistence_service.dart';
 import '../services/notification_service.dart';
 import '../widgets/app_drawer.dart';
-import '../utils/date_constants.dart';
 import 'reminder_edit_screen.dart';
+import '../l10n/app_localizations.dart';
 
 class RemindersScreen extends StatefulWidget {
   const RemindersScreen({super.key});
@@ -70,42 +71,44 @@ class _RemindersScreenState extends State<RemindersScreen> {
   }
 
   String _getReminderFrequencyText(Reminder r) {
+    final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).toString();
     final interval = r.repeatInterval;
     final unit = r.repeatUnit;
 
     if (unit == RepeatUnit.day) {
-      return interval == 1 ? 'Daily' : 'Every $interval days';
+      return interval == 1 ? l10n.freqDaily : l10n.freqEveryDays(interval);
     } else if (unit == RepeatUnit.week) {
       if (r.daysOfWeek.length == 7) {
-        return interval == 1 ? 'Every day' : 'Every $interval weeks daily';
+        return interval == 1 ? l10n.freqEveryDay : l10n.freqEveryWeeksDaily(interval);
       }
       final days = r.daysOfWeek.toList()..sort();
       final shortDays = days.map((d) {
-        final full = weekdayNames[d - 1];
-        return full.substring(0, 3);
+        return DateFormat.E(locale).format(DateTime(2024, 1, d)).replaceAll('.', '');
       }).join(', ');
       
       if (interval == 1) {
-        return 'Weekly on $shortDays';
+        return l10n.freqWeeklyOn(shortDays);
       } else {
-        return 'Every $interval weeks on $shortDays';
+        return l10n.freqEveryWeeksOn(interval, shortDays);
       }
     } else if (unit == RepeatUnit.month) {
-      final String intervalText = interval == 1 ? 'Monthly' : 'Every $interval months';
+      final String intervalText = interval == 1 ? l10n.freqMonthly : l10n.freqEveryMonths(interval);
       if (r.monthlyMode == MonthlyMode.dayOfMonth) {
-        return '$intervalText on day ${r.startDate.day}';
+        return l10n.freqMonthlyOnDay(intervalText, r.startDate.day);
       } else if (r.monthlyMode == MonthlyMode.nthWeekday) {
-        final nth = (r.startDate.day - 1) ~/ 7 + 1;
-        final ord = ordinals[(nth - 1).clamp(0, 4)];
-        final dow = weekdayNames[r.startDate.weekday - 1];
-        return '$intervalText on the $ord $dow';
+        final nthVal = (r.startDate.day - 1) ~/ 7 + 1;
+        final ordList = l10n.ordinals.split(',');
+        final ord = ordList[(nthVal - 1).clamp(0, 4)];
+        final dow = DateFormat.EEEE(locale).format(DateTime(2024, 1, r.startDate.weekday));
+        return l10n.freqMonthlyOnNth(intervalText, ord, dow);
       } else {
-        final dow = weekdayNames[r.startDate.weekday - 1];
-        return '$intervalText on the last $dow';
+        final dow = DateFormat.EEEE(locale).format(DateTime(2024, 1, r.startDate.weekday));
+        return l10n.freqMonthlyOnLast(intervalText, dow);
       }
     } else {
-      final dateStr = '${monthNames[r.startDate.month - 1].substring(0, 3)} ${r.startDate.day}';
-      return interval == 1 ? 'Annually on $dateStr' : 'Every $interval years on $dateStr';
+      final dateStr = DateFormat.MMMd(locale).format(r.startDate);
+      return interval == 1 ? l10n.freqAnnuallyOn(dateStr) : l10n.freqEveryYearsOn(interval, dateStr);
     }
   }
 
@@ -136,13 +139,13 @@ class _RemindersScreenState extends State<RemindersScreen> {
                       onPressed: () => _scaffoldKey.currentState?.openDrawer(),
                     ),
                     const SizedBox(width: 8),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Reminders',
-                            style: TextStyle(
+                            AppLocalizations.of(context)!.menuReminders,
+                            style: const TextStyle(
                               fontSize: 24,
                               fontWeight: FontWeight.w900,
                               color: Colors.white,
@@ -191,6 +194,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
           foregroundColor: Colors.white,
           shape: const CircleBorder(),
           onPressed: () async {
+            final l10n = AppLocalizations.of(context)!;
             final messenger = ScaffoldMessenger.of(context);
             final result = await Navigator.push<Reminder?>(
               context,
@@ -206,7 +210,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
               await _notificationService.scheduleReminder(result);
               messenger.showSnackBar(
                 SnackBar(
-                  content: Text('Reminder "${result.label}" created'),
+                  content: Text(l10n.reminderCreated(result.label)),
                 ),
               );
             }
@@ -218,6 +222,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
   }
 
   Widget _buildEmptyState() {
+    final l10n = AppLocalizations.of(context)!;
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32.0),
@@ -241,19 +246,19 @@ class _RemindersScreenState extends State<RemindersScreen> {
               ),
             ),
             const SizedBox(height: 24),
-            const Text(
-              'Stay on track',
-              style: TextStyle(
+            Text(
+              l10n.stayOnTrack,
+              style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: Colors.white,
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'No reminders scheduled yet.\nAdd a reminder and receive local notifications.',
+            Text(
+              l10n.noRemindersScheduled,
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white60, fontSize: 15),
+              style: const TextStyle(color: Colors.white60, fontSize: 15),
             ),
           ],
         ),
@@ -277,20 +282,21 @@ class _RemindersScreenState extends State<RemindersScreen> {
           child: const Icon(Icons.delete_outline, color: Colors.white, size: 28),
         ),
         confirmDismiss: (direction) async {
+          final l10n = AppLocalizations.of(context)!;
           return await showDialog<bool>(
             context: context,
             builder: (context) => AlertDialog(
               backgroundColor: const Color(0xFF1E293B),
-              title: const Text('Delete Reminder?'),
-              content: Text('Are you sure you want to delete "${reminder.label}"?'),
+              title: Text(l10n.deleteReminderTitle),
+              content: Text(l10n.deleteReminderConfirm(reminder.label)),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context, false),
-                  child: const Text('CANCEL', style: TextStyle(color: Colors.white60)),
+                  child: Text(l10n.cancelUppercase, style: const TextStyle(color: Colors.white60)),
                 ),
                 TextButton(
                   onPressed: () => Navigator.pop(context, true),
-                  child: const Text('DELETE', style: TextStyle(color: Colors.redAccent)),
+                  child: Text(l10n.deleteUppercase, style: const TextStyle(color: Colors.redAccent)),
                 ),
               ],
             ),
@@ -301,7 +307,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text('Deleted reminder "${reminder.label}"'),
+                content: Text(AppLocalizations.of(context)!.deletedReminder(reminder.label)),
               ),
             );
           }
@@ -312,6 +318,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: () async {
+              final l10n = AppLocalizations.of(context)!;
               final messenger = ScaffoldMessenger.of(context);
               final result = await Navigator.push<Reminder?>(
                 context,
@@ -330,7 +337,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
                 await _notificationService.scheduleReminder(result);
                 messenger.showSnackBar(
                   SnackBar(
-                    content: Text('Reminder "${result.label}" updated'),
+                    content: Text(l10n.reminderUpdated(result.label)),
                   ),
                 );
               }

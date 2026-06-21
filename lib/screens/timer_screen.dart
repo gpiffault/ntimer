@@ -5,6 +5,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 import '../models/segment.dart';
 import '../services/audio_service.dart';
 import '../widgets/workout_painter.dart';
+import '../l10n/app_localizations.dart';
 
 class TimerScreen extends StatefulWidget {
   final List<TimerSegment> segments;
@@ -45,8 +46,18 @@ class _TimerScreenState extends State<TimerScreen> {
   void initState() {
     super.initState();
     _isSoundEnabled = widget.isSoundEnabled;
-    _initWorkout();
-    _startTimer();
+  }
+
+  bool _isWorkoutInitialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_isWorkoutInitialized) {
+      _initWorkout();
+      _startTimer();
+      _isWorkoutInitialized = true;
+    }
   }
 
   void _initWorkout() {
@@ -54,7 +65,7 @@ class _TimerScreenState extends State<TimerScreen> {
     _allIntervals = [
       TimerSegment(
         id: 'prepare_segment',
-        name: 'Prepare',
+        name: AppLocalizations.of(context)!.prepareSegment,
         duration: const Duration(seconds: 3),
         color: const Color(0xFFF59E0B), // Amber
       )
@@ -251,9 +262,9 @@ class _TimerScreenState extends State<TimerScreen> {
                       icon: const Icon(Icons.arrow_back, color: Colors.white70),
                       onPressed: () => Navigator.pop(context),
                     ),
-                    const Text(
-                      'Workout in Progress',
-                      style: TextStyle(
+                    Text(
+                      AppLocalizations.of(context)!.workoutInProgress,
+                      style: const TextStyle(
                         color: Colors.white70,
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -315,9 +326,9 @@ class _TimerScreenState extends State<TimerScreen> {
                                           ),
                                         ),
                                         const SizedBox(height: 4),
-                                        const Text(
-                                          'REMAINING IN SEGMENT',
-                                          style: TextStyle(
+                                        Text(
+                                          AppLocalizations.of(context)!.remainingInSegment,
+                                          style: const TextStyle(
                                             fontSize: 10,
                                             fontWeight: FontWeight.bold,
                                             color: Colors.white38,
@@ -333,9 +344,9 @@ class _TimerScreenState extends State<TimerScreen> {
                                             color: Colors.white60,
                                           ),
                                         ),
-                                        const Text(
-                                          'TOTAL TIME REMAINING',
-                                          style: TextStyle(
+                                        Text(
+                                          AppLocalizations.of(context)!.totalTimeRemaining,
+                                          style: const TextStyle(
                                             fontSize: 9,
                                             fontWeight: FontWeight.bold,
                                             color: Colors.white30,
@@ -361,14 +372,14 @@ class _TimerScreenState extends State<TimerScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
                       _buildBottomStatColumn(
-                        title: 'ROUND',
+                        title: AppLocalizations.of(context)!.round,
                         value: isPrepare ? '-' : '$activeRound / ${widget.repeats}',
                       ),
                       Container(height: 32, width: 1, color: Colors.white10),
                       _buildBottomStatColumn(
-                        title: 'INTERVAL',
+                        title: AppLocalizations.of(context)!.interval,
                         value: isPrepare
-                            ? 'Prepare'
+                            ? AppLocalizations.of(context)!.prepareSegment
                             : '$activeSegmentInRound / $workoutSegmentsCount',
                       ),
                     ],
@@ -462,6 +473,7 @@ class _TimerScreenState extends State<TimerScreen> {
   }
 
   Widget _buildFinishedWidget() {
+    final l10n = AppLocalizations.of(context)!;
     return Center(
       child: SingleChildScrollView(
         child: Padding(
@@ -491,10 +503,10 @@ class _TimerScreenState extends State<TimerScreen> {
                 ),
               ),
               const SizedBox(height: 32),
-              const Text(
-                'WORKOUT COMPLETE!',
+              Text(
+                l10n.workoutComplete,
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.w900,
                   color: Colors.white,
@@ -502,10 +514,10 @@ class _TimerScreenState extends State<TimerScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Awesome job! You crushed your routine.',
+              Text(
+                l10n.awesomeJob,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 15, color: Colors.white60),
+                style: const TextStyle(fontSize: 15, color: Colors.white60),
               ),
               const SizedBox(height: 40),
               // Stat Dashboard Box
@@ -518,11 +530,11 @@ class _TimerScreenState extends State<TimerScreen> {
                 ),
                 child: Column(
                   children: [
-                    _buildSummaryRow('Total Repeats', '${widget.repeats} rounds'),
+                    _buildSummaryRow(l10n.totalRepeatsStat, l10n.roundsCount(widget.repeats)),
                     const Divider(color: Colors.white10, height: 24),
-                    _buildSummaryRow('Total Duration', _formatDuration(_totalWorkoutDuration)),
+                    _buildSummaryRow(l10n.totalDurationStat, _formatDuration(_totalWorkoutDuration)),
                     const Divider(color: Colors.white10, height: 24),
-                    _buildSummaryRow('Workout Intervals', '${widget.segments.length * widget.repeats} intervals'),
+                    _buildSummaryRow(l10n.workoutIntervalsStat, l10n.intervalsCount(widget.segments.length * widget.repeats)),
                   ],
                 ),
               ),
@@ -539,9 +551,9 @@ class _TimerScreenState extends State<TimerScreen> {
                   shadowColor: Colors.blueAccent.withValues(alpha: 0.4),
                 ),
                 onPressed: () => Navigator.pop(context),
-                child: const Text(
-                  'BACK TO SETUP',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 1.0),
+                child: Text(
+                  l10n.backToSetupBtn,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 1.0),
                 ),
               ),
             ],

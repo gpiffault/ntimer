@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ntimer/models/segment.dart';
 import 'package:ntimer/screens/timer_screen.dart';
+import 'package:ntimer/l10n/app_localizations.dart';
 
 void main() {
   testWidgets('TimerScreen Play/Pause state transitions work', (WidgetTester tester) async {
@@ -17,6 +18,8 @@ void main() {
     // Build the TimerScreen within a MaterialApp
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: TimerScreen(
           segments: segments,
           repeats: 1,

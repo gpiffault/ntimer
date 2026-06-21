@@ -6,6 +6,7 @@ import '../services/persistence_service.dart';
 import 'timer_screen.dart';
 import 'presets_screen.dart';
 import '../widgets/app_drawer.dart';
+import '../l10n/app_localizations.dart';
 
 class SetupScreen extends StatefulWidget {
   final TimerPreset? initialPreset;
@@ -44,12 +45,14 @@ class _SetupScreenState extends State<SetupScreen> {
     for (int i = 0; i < a.length; i++) {
       if (a[i].name != b[i].name ||
           a[i].duration.inSeconds != b[i].duration.inSeconds ||
-          a[i].color.value != b[i].color.value) {
+          a[i].color.toARGB32() != b[i].color.toARGB32()) {
         return false;
       }
     }
     return true;
   }
+
+  bool _localeApplied = false;
 
   @override
   void initState() {
@@ -57,12 +60,40 @@ class _SetupScreenState extends State<SetupScreen> {
     if (widget.initialPreset != null) {
       _applyPreset(widget.initialPreset!, markDirty: false);
     } else {
-      _addSegment();
-      _addSegment();
+      _segments.add(TimerSegment(
+        id: 'initial_work',
+        name: 'Work',
+        duration: const Duration(seconds: 30),
+        color: _presetColors[0],
+      ));
+      _segments.add(TimerSegment(
+        id: 'initial_rest',
+        name: 'Rest',
+        duration: const Duration(seconds: 30),
+        color: _presetColors[1],
+      ));
       _baselineSegments = List<TimerSegment>.from(_segments);
       _baselineRepeats = _repeats;
     }
     _loadSavedSettings();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_localeApplied) {
+      _localeApplied = true;
+      for (int i = 0; i < _segments.length; i++) {
+        if (_segments[i].id == 'initial_work' && _segments[i].name == 'Work') {
+          _segments[i] = _segments[i].copyWith(name: AppLocalizations.of(context)!.presetWork);
+        } else if (_segments[i].id == 'initial_rest' && _segments[i].name == 'Rest') {
+          _segments[i] = _segments[i].copyWith(name: AppLocalizations.of(context)!.presetRest);
+        }
+      }
+      if (_baselineSegments.isNotEmpty && _baselineSegments[0].id == 'initial_work') {
+        _baselineSegments = List<TimerSegment>.from(_segments);
+      }
+    }
   }
 
   void _applyPreset(TimerPreset preset, {bool markDirty = false}) {
@@ -139,27 +170,28 @@ class _SetupScreenState extends State<SetupScreen> {
   /// Returns true if the user chose to save or discard, false if cancelled.
   Future<bool> _checkUnsavedChanges() async {
     if (!_isDirty) return true;
+    final l10n = AppLocalizations.of(context)!;
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF1E293B),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          'Unsaved Changes',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        title: Text(
+          l10n.unsavedChangesTitle,
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
-        content: const Text(
-          'You have unsaved changes. What would you like to do?',
-          style: TextStyle(color: Colors.white70),
+        content: Text(
+          l10n.unsavedChangesContent,
+          style: const TextStyle(color: Colors.white70),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, 'cancel'),
-            child: const Text('Cancel', style: TextStyle(color: Colors.white60)),
+            child: Text(l10n.cancel, style: const TextStyle(color: Colors.white60)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, 'discard'),
-            child: const Text('Discard', style: TextStyle(color: Colors.redAccent)),
+            child: Text(l10n.discard, style: const TextStyle(color: Colors.redAccent)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -168,7 +200,7 @@ class _SetupScreenState extends State<SetupScreen> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             onPressed: () => Navigator.pop(context, 'save'),
-            child: const Text('Save', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: Text(l10n.save, style: const TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -203,7 +235,7 @@ class _SetupScreenState extends State<SetupScreen> {
       _persistSettings();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Preset "${updated.name}" saved')),
+          SnackBar(content: Text(AppLocalizations.of(context)!.presetSaved(updated.name))),
         );
       }
       return true;
@@ -214,6 +246,7 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 
   Future<bool> _showNameDialogAndSave({String? initialName}) async {
+    final l10n = AppLocalizations.of(context)!;
     final nameController = TextEditingController(text: initialName);
     if (initialName != null) {
       nameController.selection = TextSelection(
@@ -228,7 +261,7 @@ class _SetupScreenState extends State<SetupScreen> {
           backgroundColor: const Color(0xFF1E293B),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Text(
-            initialName != null ? 'Save Preset As' : 'Save Preset',
+            initialName != null ? l10n.savePresetAsTitle : l10n.savePresetTitle,
             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
           ),
           content: TextField(
@@ -236,7 +269,7 @@ class _SetupScreenState extends State<SetupScreen> {
             autofocus: true,
             style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
-              hintText: 'Preset name',
+              hintText: l10n.presetName,
               hintStyle: const TextStyle(color: Colors.white30),
               filled: true,
               fillColor: const Color(0xFF0F172A),
@@ -254,7 +287,7 @@ class _SetupScreenState extends State<SetupScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel', style: TextStyle(color: Colors.white60)),
+              child: Text(l10n.cancel, style: const TextStyle(color: Colors.white60)),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -266,7 +299,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 final trimmed = nameController.text.trim();
                 if (trimmed.isNotEmpty) Navigator.pop(context, trimmed);
               },
-              child: const Text('Save', style: TextStyle(fontWeight: FontWeight.bold)),
+              child: Text(l10n.save, style: const TextStyle(fontWeight: FontWeight.bold)),
             ),
           ],
         );
@@ -289,7 +322,7 @@ class _SetupScreenState extends State<SetupScreen> {
     _persistSettings();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Preset "$name" saved')),
+        SnackBar(content: Text(l10n.presetSaved(name))),
       );
     }
     return true;
@@ -298,7 +331,7 @@ class _SetupScreenState extends State<SetupScreen> {
   void _onMenuSavePreset() {
     if (_segments.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add at least one segment before saving.')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.addSegmentBeforeSaving)),
       );
       return;
     }
@@ -308,7 +341,7 @@ class _SetupScreenState extends State<SetupScreen> {
   void _onMenuSavePresetAs() {
     if (_segments.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Add at least one segment before saving.')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.addSegmentBeforeSaving)),
       );
       return;
     }
@@ -329,9 +362,10 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 
   void _onMenuDeletePreset() async {
+    final l10n = AppLocalizations.of(context)!;
     if (_currentPreset == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No preset to delete.')),
+        SnackBar(content: Text(l10n.noPresetToDelete)),
       );
       return;
     }
@@ -340,22 +374,22 @@ class _SetupScreenState extends State<SetupScreen> {
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF1E293B),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text(
-          'Delete Preset',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        title: Text(
+          l10n.deletePresetTitle,
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         content: Text(
-          'Delete "${_currentPreset!.name}"? This cannot be undone.',
+          l10n.deletePresetWarning(_currentPreset!.name),
           style: const TextStyle(color: Colors.white70),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel', style: TextStyle(color: Colors.white60)),
+            child: Text(l10n.cancel, style: const TextStyle(color: Colors.white60)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete', style: TextStyle(color: Colors.redAccent)),
+            child: Text(l10n.delete, style: const TextStyle(color: Colors.redAccent)),
           ),
         ],
       ),
@@ -373,7 +407,7 @@ class _SetupScreenState extends State<SetupScreen> {
     _persistSettings();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Preset "$deletedName" deleted')),
+        SnackBar(content: Text(l10n.presetDeletedWithName(deletedName))),
       );
     }
   }
@@ -391,7 +425,7 @@ class _SetupScreenState extends State<SetupScreen> {
       });
       _persistSettings();
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Loaded "${result.name}"')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.loadedPreset(result.name))),
       );
     }
   }
@@ -409,16 +443,19 @@ class _SetupScreenState extends State<SetupScreen> {
   ];
 
   // Predefined default names for new segments
-  final List<String> _presetNames = [
-    'Work',
-    'Rest',
-    'Run',
-    'Jump',
-    'Drink',
-    'Eat',
-    'Sing',
-    'Sleep',
-  ];
+  List<String> get _presetNames {
+    final l10n = AppLocalizations.of(context)!;
+    return [
+      l10n.presetWork,
+      l10n.presetRest,
+      l10n.presetRun,
+      l10n.presetJump,
+      l10n.presetDrink,
+      l10n.presetEat,
+      l10n.presetSing,
+      l10n.presetSleep,
+    ];
+  }
 
   void _addSegment() {
     _segments.add(TimerSegment(
@@ -492,7 +529,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Choose Color - ${segment.name}',
+                    AppLocalizations.of(context)!.chooseColorTitle(segment.name),
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -517,7 +554,7 @@ class _SetupScreenState extends State<SetupScreen> {
                 itemCount: _presetColors.length,
                 itemBuilder: (context, index) {
                   final color = _presetColors[index];
-                  final isSelected = segment.color.value == color.value;
+                  final isSelected = segment.color.toARGB32() == color.toARGB32();
                   return GestureDetector(
                     onTap: () {
                       setState(() {
@@ -589,7 +626,7 @@ class _SetupScreenState extends State<SetupScreen> {
                     final totalSeconds = (m * 60) + s;
                     if (totalSeconds <= 0) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Duration must be greater than 0.')),
+                        SnackBar(content: Text(AppLocalizations.of(context)!.durationGreaterZero)),
                       );
                       return KeyEventResult.handled;
                     }
@@ -604,17 +641,19 @@ class _SetupScreenState extends State<SetupScreen> {
                     return KeyEventResult.handled;
                   }
 
-                  int? digit;
-                  if (key == LogicalKeyboardKey.digit0 || key == LogicalKeyboardKey.numpad0) digit = 0;
-                  else if (key == LogicalKeyboardKey.digit1 || key == LogicalKeyboardKey.numpad1) digit = 1;
-                  else if (key == LogicalKeyboardKey.digit2 || key == LogicalKeyboardKey.numpad2) digit = 2;
-                  else if (key == LogicalKeyboardKey.digit3 || key == LogicalKeyboardKey.numpad3) digit = 3;
-                  else if (key == LogicalKeyboardKey.digit4 || key == LogicalKeyboardKey.numpad4) digit = 4;
-                  else if (key == LogicalKeyboardKey.digit5 || key == LogicalKeyboardKey.numpad5) digit = 5;
-                  else if (key == LogicalKeyboardKey.digit6 || key == LogicalKeyboardKey.numpad6) digit = 6;
-                  else if (key == LogicalKeyboardKey.digit7 || key == LogicalKeyboardKey.numpad7) digit = 7;
-                  else if (key == LogicalKeyboardKey.digit8 || key == LogicalKeyboardKey.numpad8) digit = 8;
-                  else if (key == LogicalKeyboardKey.digit9 || key == LogicalKeyboardKey.numpad9) digit = 9;
+                  final digitKeys = {
+                    LogicalKeyboardKey.digit0: 0, LogicalKeyboardKey.numpad0: 0,
+                    LogicalKeyboardKey.digit1: 1, LogicalKeyboardKey.numpad1: 1,
+                    LogicalKeyboardKey.digit2: 2, LogicalKeyboardKey.numpad2: 2,
+                    LogicalKeyboardKey.digit3: 3, LogicalKeyboardKey.numpad3: 3,
+                    LogicalKeyboardKey.digit4: 4, LogicalKeyboardKey.numpad4: 4,
+                    LogicalKeyboardKey.digit5: 5, LogicalKeyboardKey.numpad5: 5,
+                    LogicalKeyboardKey.digit6: 6, LogicalKeyboardKey.numpad6: 6,
+                    LogicalKeyboardKey.digit7: 7, LogicalKeyboardKey.numpad7: 7,
+                    LogicalKeyboardKey.digit8: 8, LogicalKeyboardKey.numpad8: 8,
+                    LogicalKeyboardKey.digit9: 9, LogicalKeyboardKey.numpad9: 9,
+                  };
+                  final digit = digitKeys[key];
 
                   if (digit != null) {
                     setModalState(() {
@@ -643,7 +682,7 @@ class _SetupScreenState extends State<SetupScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'Edit Duration - ${segment.name}',
+                            AppLocalizations.of(context)!.editDurationTitle(segment.name),
                             style: const TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
@@ -766,7 +805,7 @@ class _SetupScreenState extends State<SetupScreen> {
                           final totalSeconds = (m * 60) + s;
                           if (totalSeconds <= 0) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Duration must be greater than 0.')),
+                              SnackBar(content: Text(AppLocalizations.of(context)!.durationGreaterZero)),
                             );
                             return;
                           }
@@ -779,9 +818,9 @@ class _SetupScreenState extends State<SetupScreen> {
                           _saveSettings();
                           Navigator.pop(context);
                         },
-                        child: const Text(
-                          'Confirm',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        child: Text(
+                          AppLocalizations.of(context)!.confirm,
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                       ),
                     ],
@@ -823,9 +862,9 @@ class _SetupScreenState extends State<SetupScreen> {
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: const Text(
-                        'Timer',
-                        style: TextStyle(
+                      child: Text(
+                        AppLocalizations.of(context)!.timerTitle,
+                        style: const TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w900,
                           color: Colors.white,
@@ -855,7 +894,7 @@ class _SetupScreenState extends State<SetupScreen> {
                       ),
                     IconButton(
                       icon: const Icon(Icons.bookmarks_outlined, color: Colors.white70, size: 24),
-                      tooltip: 'Presets',
+                      tooltip: AppLocalizations.of(context)!.presetsTitle,
                       onPressed: _navigateToPresets,
                     ),
                     PopupMenuButton<String>(
@@ -874,57 +913,60 @@ class _SetupScreenState extends State<SetupScreen> {
                             _onMenuDeletePreset();
                         }
                       },
-                      itemBuilder: (context) => [
-                        if (_currentPreset != null && _isDirty)
+                      itemBuilder: (context) {
+                        final l10n = AppLocalizations.of(context)!;
+                        return [
+                          if (_currentPreset != null && _isDirty)
+                            PopupMenuItem(
+                              value: 'save',
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.save_outlined, color: Colors.white70, size: 20),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(l10n.savePresetMenu, style: const TextStyle(color: Colors.white)),
+                                  ),
+                                ],
+                              ),
+                            ),
                           PopupMenuItem(
-                            value: 'save',
+                            value: 'save_as',
                             child: Row(
                               children: [
-                                const Icon(Icons.save_outlined, color: Colors.white70, size: 20),
+                                const Icon(Icons.save_as_outlined, color: Colors.white70, size: 20),
                                 const SizedBox(width: 12),
                                 Expanded(
-                                  child: Text('Save Preset', style: const TextStyle(color: Colors.white)),
+                                  child: Text(l10n.savePresetAsMenu, style: const TextStyle(color: Colors.white)),
                                 ),
                               ],
                             ),
                           ),
-                        PopupMenuItem(
-                          value: 'save_as',
-                          child: Row(
-                            children: [
-                              const Icon(Icons.save_as_outlined, color: Colors.white70, size: 20),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text('Save Preset as...', style: const TextStyle(color: Colors.white)),
-                              ),
-                            ],
+                          PopupMenuItem(
+                            value: 'new',
+                            child: Row(
+                              children: [
+                                const Icon(Icons.add_circle_outline, color: Colors.white70, size: 20),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(l10n.newPresetMenu, style: const TextStyle(color: Colors.white)),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        PopupMenuItem(
-                          value: 'new',
-                          child: Row(
-                            children: [
-                              const Icon(Icons.add_circle_outline, color: Colors.white70, size: 20),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text('New Preset', style: const TextStyle(color: Colors.white)),
-                              ),
-                            ],
+                          PopupMenuItem(
+                            value: 'delete',
+                            child: Row(
+                              children: [
+                                const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(l10n.deletePresetMenu, style: const TextStyle(color: Colors.redAccent)),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        PopupMenuItem(
-                          value: 'delete',
-                          child: Row(
-                            children: [
-                              const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text('Delete Preset', style: const TextStyle(color: Colors.redAccent)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                        ];
+                      },
                     ),
                   ],
                 ),
@@ -939,10 +981,10 @@ class _SetupScreenState extends State<SetupScreen> {
                           children: [
                             Icon(Icons.hourglass_empty, size: 64, color: Colors.white.withValues(alpha: 0.2)),
                             const SizedBox(height: 16),
-                            const Text(
-                              'No segments yet.',
+                            Text(
+                              AppLocalizations.of(context)!.noSegmentsYet,
                               textAlign: TextAlign.center,
-                              style: TextStyle(color: Colors.white60, fontSize: 16),
+                              style: const TextStyle(color: Colors.white60, fontSize: 16),
                             ),
                             const SizedBox(height: 24),
                             ElevatedButton.icon(
@@ -962,9 +1004,9 @@ class _SetupScreenState extends State<SetupScreen> {
                                 _saveSettings();
                               },
                               icon: const Icon(Icons.add),
-                              label: const Text(
-                                'ADD SEGMENT',
-                                style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.0),
+                              label: Text(
+                                AppLocalizations.of(context)!.addSegmentBtn,
+                                style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.0),
                               ),
                             ),
                           ],
@@ -978,15 +1020,12 @@ class _SetupScreenState extends State<SetupScreen> {
                           buildDefaultDragHandles: false,
                           padding: const EdgeInsets.symmetric(horizontal: 24),
                           itemCount: _segments.length + 1,
-                          onReorder: (oldIndex, newIndex) {
+                          onReorderItem: (oldIndex, newIndex) {
                             if (oldIndex >= _segments.length) return;
                             if (newIndex > _segments.length) {
                               newIndex = _segments.length;
                             }
                             setState(() {
-                              if (oldIndex < newIndex) {
-                                newIndex -= 1;
-                              }
                               final item = _segments.removeAt(oldIndex);
                               _segments.insert(newIndex, item);
                             });
@@ -1014,16 +1053,16 @@ class _SetupScreenState extends State<SetupScreen> {
                                     _saveSettings();
                                   },
                                   borderRadius: BorderRadius.circular(16),
-                                  child: const Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                                     child: Row(
                                       mainAxisAlignment: MainAxisAlignment.center,
                                       children: [
-                                        Icon(Icons.add, color: Colors.blueAccent),
-                                        SizedBox(width: 8),
+                                        const Icon(Icons.add, color: Colors.blueAccent),
+                                        const SizedBox(width: 8),
                                         Text(
-                                          'ADD SEGMENT',
-                                          style: TextStyle(
+                                          AppLocalizations.of(context)!.addSegmentBtn,
+                                          style: const TextStyle(
                                             color: Colors.blueAccent,
                                             fontWeight: FontWeight.bold,
                                             fontSize: 14,
@@ -1078,13 +1117,13 @@ class _SetupScreenState extends State<SetupScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Row(
+                          Row(
                             children: [
-                              Icon(Icons.repeat, color: Colors.white60),
-                              SizedBox(width: 12),
+                              const Icon(Icons.repeat, color: Colors.white60),
+                              const SizedBox(width: 12),
                               Text(
-                                'Workout Repeats',
-                                style: TextStyle(
+                                AppLocalizations.of(context)!.workoutRepeats,
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
@@ -1164,7 +1203,7 @@ class _SetupScreenState extends State<SetupScreen> {
                         onPressed: () {
                           if (_segments.isEmpty) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Please add at least one segment to start the timer.')),
+                              SnackBar(content: Text(AppLocalizations.of(context)!.addSegmentToStart)),
                             );
                             return;
                           }
@@ -1333,12 +1372,12 @@ class _TimerSegmentRowState extends State<TimerSegmentRow> {
                 fontWeight: FontWeight.bold,
                 color: Colors.white,
               ),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 border: InputBorder.none,
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
-                hintText: 'Segment Label',
-                hintStyle: TextStyle(color: Colors.white30),
+                hintText: AppLocalizations.of(context)!.segmentLabelHint,
+                hintStyle: const TextStyle(color: Colors.white30),
               ),
               textInputAction: TextInputAction.done,
               onSubmitted: (value) {

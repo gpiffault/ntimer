@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../models/reminder.dart';
-import '../utils/date_constants.dart';
+import '../l10n/app_localizations.dart';
 
 class ReminderEditScreen extends StatefulWidget {
   final Reminder? reminder;
@@ -26,7 +27,7 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
   late Set<int> _daysOfWeek;
   late MonthlyMode _monthlyMode;
 
-  final List<String> _weekdayShort = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
 
   @override
   void initState() {
@@ -60,20 +61,26 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
     return date.day + 7 > lastDay;
   }
 
-  String _formatDate(DateTime date) {
-    return '${monthNames[date.month - 1]} ${date.day}, ${date.year}';
+  String _formatDate(BuildContext context, DateTime date) {
+    final locale = Localizations.localeOf(context).toString();
+    return DateFormat.yMMMd(locale).format(date);
   }
 
-  String _getNthWeekdayString(DateTime date) {
+  String _getNthWeekdayString(BuildContext context, DateTime date) {
+    final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).toString();
     final nth = (date.day - 1) ~/ 7 + 1;
-    final ord = ordinals[(nth - 1).clamp(0, 4)];
-    final dow = weekdayNames[date.weekday - 1];
-    return 'on the $ord $dow';
+    final ordList = l10n.ordinals.split(',');
+    final ord = ordList[(nth - 1).clamp(0, 4)];
+    final dow = DateFormat.EEEE(locale).format(date);
+    return l10n.freqMonthlyOnNth('', ord, dow).trim();
   }
 
-  String _getLastWeekdayString(DateTime date) {
-    final dow = weekdayNames[date.weekday - 1];
-    return 'on the last $dow';
+  String _getLastWeekdayString(BuildContext context, DateTime date) {
+    final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).toString();
+    final dow = DateFormat.EEEE(locale).format(date);
+    return l10n.freqMonthlyOnLast('', dow).trim();
   }
 
   Future<void> _selectTime() async {
@@ -210,13 +217,14 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final isEdit = widget.reminder != null;
     final hourStr = _time.hour.toString().padLeft(2, '0');
     final minuteStr = _time.minute.toString().padLeft(2, '0');
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isEdit ? 'Edit Reminder' : 'Add Reminder', style: const TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(isEdit ? l10n.editReminder : l10n.addReminder, style: const TextStyle(fontWeight: FontWeight.bold)),
         backgroundColor: const Color(0xFF0F172A),
         elevation: 0,
         leading: IconButton(
@@ -246,9 +254,9 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Label',
-                          style: TextStyle(
+                        Text(
+                          l10n.label,
+                          style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
                             color: Colors.white60,
@@ -262,7 +270,7 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                           autofocus: widget.reminder == null,
                           style: const TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.bold),
                           decoration: InputDecoration(
-                            hintText: 'e.g. Morning Workout',
+                            hintText: l10n.labelHint,
                             hintStyle: const TextStyle(color: Colors.white24),
                             filled: true,
                             fillColor: const Color(0xFF0F172A),
@@ -274,7 +282,7 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                           ),
                           validator: (val) {
                             if (val == null || val.trim().isEmpty) {
-                              return 'Please enter a label';
+                              return l10n.enterLabelValidator;
                             }
                             return null;
                           },
@@ -289,22 +297,22 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Column(
+                        Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Reminder Time',
-                              style: TextStyle(
+                              l10n.reminderTime,
+                              style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white60,
                                 letterSpacing: 0.5,
                               ),
                             ),
-                            SizedBox(height: 4),
+                            const SizedBox(height: 4),
                             Text(
-                              'When notification triggers',
-                              style: TextStyle(fontSize: 12, color: Colors.white30),
+                              l10n.whenNotificationTriggers,
+                              style: const TextStyle(fontSize: 12, color: Colors.white30),
                             ),
                           ],
                         ),
@@ -339,22 +347,22 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Column(
+                        Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Start Date',
-                              style: TextStyle(
+                              l10n.startDate,
+                              style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.white60,
                                 letterSpacing: 0.5,
                               ),
                             ),
-                            SizedBox(height: 4),
+                            const SizedBox(height: 4),
                             Text(
-                              'Anchor date for recurrence',
-                              style: TextStyle(fontSize: 12, color: Colors.white30),
+                              l10n.anchorDateRecurrence,
+                              style: const TextStyle(fontSize: 12, color: Colors.white30),
                             ),
                           ],
                         ),
@@ -362,7 +370,7 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                           onPressed: _selectStartDate,
                           icon: const Icon(Icons.calendar_today, size: 16, color: Colors.white70),
                           label: Text(
-                            _formatDate(_startDate),
+                            _formatDate(context, _startDate),
                             style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                           ),
                           style: OutlinedButton.styleFrom(
@@ -383,9 +391,9 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text(
-                          'Recurrence',
-                          style: TextStyle(
+                        Text(
+                          l10n.recurrence,
+                          style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
                             color: Colors.white60,
@@ -397,7 +405,7 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                         // Repeat Every X Unit
                         Row(
                           children: [
-                            const Text('Repeat every', style: TextStyle(color: Colors.white70, fontSize: 15)),
+                            Text(l10n.repeatEvery, style: const TextStyle(color: Colors.white70, fontSize: 15)),
                             const SizedBox(width: 12),
                             SizedBox(
                                width: 60,
@@ -418,7 +426,7 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                                 onChanged: (val) => setState(() {}),
                                 validator: (val) {
                                   if (val == null || int.tryParse(val) == null || int.parse(val) <= 0) {
-                                    return 'Invalid';
+                                    return l10n.invalidIntervalValidator;
                                   }
                                   return null;
                                 },
@@ -439,10 +447,10 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                                     items: RepeatUnit.values.map((unit) {
                                       final interval = int.tryParse(_intervalController.text) ?? 1;
                                       String label = '';
-                                      if (unit == RepeatUnit.day) label = interval == 1 ? 'day' : 'days';
-                                      if (unit == RepeatUnit.week) label = interval == 1 ? 'week' : 'weeks';
-                                      if (unit == RepeatUnit.month) label = interval == 1 ? 'month' : 'months';
-                                      if (unit == RepeatUnit.year) label = interval == 1 ? 'year' : 'years';
+                                      if (unit == RepeatUnit.day) label = interval == 1 ? l10n.day : l10n.days;
+                                      if (unit == RepeatUnit.week) label = interval == 1 ? l10n.week : l10n.weeks;
+                                      if (unit == RepeatUnit.month) label = interval == 1 ? l10n.month : l10n.months;
+                                      if (unit == RepeatUnit.year) label = interval == 1 ? l10n.year : l10n.years;
                                       return DropdownMenuItem(
                                         value: unit,
                                         child: Text(label, style: const TextStyle(color: Colors.white)),
@@ -464,54 +472,55 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                         
                         // Contextual options for week recurrence
                         if (_repeatUnit == RepeatUnit.week) ...[
-                          const SizedBox(height: 20),
-                          const Text('Occurs on', style: TextStyle(color: Colors.white60, fontSize: 13, fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 10),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: List.generate(7, (index) {
-                              final dow = index + 1; // 1 = Monday
-                              final isSelected = _daysOfWeek.contains(dow);
-                              return InkWell(
-                                onTap: () {
-                                  setState(() {
-                                    if (isSelected) {
-                                      _daysOfWeek.remove(dow);
-                                    } else {
-                                      _daysOfWeek.add(dow);
-                                    }
-                                  });
-                                },
-                                customBorder: const CircleBorder(),
-                                child: Container(
-                                  width: 38,
-                                  height: 38,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: isSelected ? Colors.blueAccent : const Color(0xFF0F172A),
-                                    border: Border.all(
-                                      color: isSelected ? Colors.blueAccent : Colors.white12,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    _weekdayShort[index],
-                                    style: TextStyle(
-                                      color: isSelected ? Colors.white : Colors.white60,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }),
-                          ),
-                        ],
+                           const SizedBox(height: 20),
+                           Text(l10n.occursOn, style: const TextStyle(color: Colors.white60, fontSize: 13, fontWeight: FontWeight.bold)),
+                           const SizedBox(height: 10),
+                           Row(
+                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                             children: List.generate(7, (index) {
+                               final dow = index + 1; // 1 = Monday
+                               final isSelected = _daysOfWeek.contains(dow);
+                               final weekdayShort = l10n.weekdayShortLetters.split(',');
+                               return InkWell(
+                                 onTap: () {
+                                   setState(() {
+                                     if (isSelected) {
+                                       _daysOfWeek.remove(dow);
+                                     } else {
+                                       _daysOfWeek.add(dow);
+                                     }
+                                   });
+                                 },
+                                 customBorder: const CircleBorder(),
+                                 child: Container(
+                                   width: 38,
+                                   height: 38,
+                                   alignment: Alignment.center,
+                                   decoration: BoxDecoration(
+                                     shape: BoxShape.circle,
+                                     color: isSelected ? Colors.blueAccent : const Color(0xFF0F172A),
+                                     border: Border.all(
+                                       color: isSelected ? Colors.blueAccent : Colors.white12,
+                                     ),
+                                   ),
+                                   child: Text(
+                                     weekdayShort[index],
+                                     style: TextStyle(
+                                       color: isSelected ? Colors.white : Colors.white60,
+                                       fontWeight: FontWeight.bold,
+                                       fontSize: 14,
+                                     ),
+                                   ),
+                                 ),
+                               );
+                             }),
+                           ),
+                         ],
 
                         // Contextual options for month recurrence
                         if (_repeatUnit == RepeatUnit.month) ...[
                           const SizedBox(height: 20),
-                          const Text('Monthly rule', style: TextStyle(color: Colors.white60, fontSize: 13, fontWeight: FontWeight.bold)),
+                          Text(l10n.monthlyRule, style: const TextStyle(color: Colors.white60, fontSize: 13, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 10),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -527,16 +536,16 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                                 items: [
                                   DropdownMenuItem(
                                     value: MonthlyMode.dayOfMonth,
-                                    child: Text('on day ${_startDate.day}', style: const TextStyle(color: Colors.white)),
+                                    child: Text(l10n.onDayOfStartDate(_startDate.day), style: const TextStyle(color: Colors.white)),
                                   ),
                                   DropdownMenuItem(
                                     value: MonthlyMode.nthWeekday,
-                                    child: Text(_getNthWeekdayString(_startDate), style: const TextStyle(color: Colors.white)),
+                                    child: Text(_getNthWeekdayString(context, _startDate), style: const TextStyle(color: Colors.white)),
                                   ),
                                   if (_isLastWeekday(_startDate))
                                     DropdownMenuItem(
                                       value: MonthlyMode.lastWeekday,
-                                      child: Text(_getLastWeekdayString(_startDate), style: const TextStyle(color: Colors.white)),
+                                      child: Text(_getLastWeekdayString(context, _startDate), style: const TextStyle(color: Colors.white)),
                                     ),
                                 ],
                                 onChanged: (val) {
@@ -562,22 +571,22 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Column(
+                            Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Set End Date',
-                                  style: TextStyle(
+                                  l10n.setEndDate,
+                                  style: const TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.bold,
                                     color: Colors.white60,
                                     letterSpacing: 0.5,
                                   ),
                                 ),
-                                SizedBox(height: 4),
+                                const SizedBox(height: 4),
                                 Text(
-                                  'Recurrence ceases after this date',
-                                  style: TextStyle(fontSize: 12, color: Colors.white30),
+                                  l10n.recurrenceCeasesHint,
+                                  style: const TextStyle(fontSize: 12, color: Colors.white30),
                                 ),
                               ],
                             ),
@@ -608,12 +617,12 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text('End Date', style: TextStyle(color: Colors.white60, fontWeight: FontWeight.bold)),
+                              Text(l10n.endDate, style: const TextStyle(color: Colors.white60, fontWeight: FontWeight.bold)),
                               OutlinedButton.icon(
                                 onPressed: _selectEndDate,
                                 icon: const Icon(Icons.calendar_today, size: 16, color: Colors.white70),
                                 label: Text(
-                                  _endDate != null ? _formatDate(_endDate!) : 'Choose Date',
+                                  _endDate != null ? _formatDate(context, _endDate!) : l10n.chooseDate,
                                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                                 ),
                                 style: OutlinedButton.styleFrom(
@@ -646,7 +655,7 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                       elevation: 8,
                     ),
                     child: Text(
-                      isEdit ? 'SAVE CHANGES' : 'CREATE REMINDER',
+                      isEdit ? l10n.saveChangesBtn : l10n.createReminderBtn,
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 1.0),
                     ),
                   ),

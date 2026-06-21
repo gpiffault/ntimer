@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../screens/setup_screen.dart';
 import '../screens/reminders_screen.dart';
+import '../l10n/app_localizations.dart';
 
 class AppDrawer extends StatelessWidget {
   final String currentRoute;
@@ -12,6 +13,7 @@ class AppDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Drawer(
       backgroundColor: const Color(0xFF0F172A),
       elevation: 16,
@@ -43,9 +45,9 @@ class AppDrawer extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      const Text(
-                        'NTimer',
-                        style: TextStyle(
+                      Text(
+                        l10n.appName,
+                        style: const TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w900,
                           color: Colors.white,
@@ -55,9 +57,9 @@ class AppDrawer extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'Your structured routines helper',
-                    style: TextStyle(
+                  Text(
+                    l10n.appSubtitle,
+                    style: const TextStyle(
                       fontSize: 12,
                       color: Colors.white38,
                     ),
@@ -72,7 +74,7 @@ class AppDrawer extends StatelessWidget {
             _buildDrawerItem(
               context: context,
               icon: Icons.timer_outlined,
-              label: 'Timer',
+              label: l10n.menuTimer,
               isActive: currentRoute == 'timer',
               onTap: () {
                 if (currentRoute == 'timer') {
@@ -89,7 +91,7 @@ class AppDrawer extends StatelessWidget {
             _buildDrawerItem(
               context: context,
               icon: Icons.notifications_none_rounded,
-              label: 'Reminders',
+              label: l10n.menuReminders,
               isActive: currentRoute == 'reminders',
               onTap: () {
                 if (currentRoute == 'reminders') {

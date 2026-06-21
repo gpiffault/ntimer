@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
@@ -74,6 +75,12 @@ class NotificationService {
     if (!reminder.isEnabled) return;
 
     final List<DateTime> occurrences = _computeNextOccurrences(reminder, 20);
+    final isFrench = PlatformDispatcher.instance.locale.languageCode == 'fr';
+    final title = isFrench ? 'Rappel NTimer' : 'NTimer Reminder';
+    final channelName = isFrench ? 'Rappels' : 'Reminders';
+    final channelDescription = isFrench 
+        ? 'Rappels de séance et de fonctionnalités' 
+        : 'Workout and feature reminders';
 
     for (int i = 0; i < occurrences.length; i++) {
       final scheduledDate = occurrences[i];
@@ -83,18 +90,18 @@ class NotificationService {
       try {
         await _notificationsPlugin.zonedSchedule(
           id: notificationId,
-          title: 'NTimer Reminder',
+          title: title,
           body: reminder.label,
           scheduledDate: tzDateTime,
-          notificationDetails: const NotificationDetails(
+          notificationDetails: NotificationDetails(
             android: AndroidNotificationDetails(
               'ntimer_reminders_channel',
-              'Reminders',
-              channelDescription: 'Workout and feature reminders',
+              channelName,
+              channelDescription: channelDescription,
               importance: Importance.high,
               priority: Priority.high,
             ),
-            iOS: DarwinNotificationDetails(),
+            iOS: const DarwinNotificationDetails(),
           ),
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         );

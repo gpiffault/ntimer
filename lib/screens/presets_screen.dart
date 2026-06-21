@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../models/timer_preset.dart';
 import '../services/persistence_service.dart';
+import '../l10n/app_localizations.dart';
 
 class PresetsScreen extends StatefulWidget {
   const PresetsScreen({super.key});
@@ -32,12 +34,9 @@ class _PresetsScreenState extends State<PresetsScreen> {
     await _persistenceService.savePresets(_presets);
   }
 
-  String _formatDate(DateTime date) {
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
-    return '${months[date.month - 1]} ${date.day}, ${date.year}';
+  String _formatDate(BuildContext context, DateTime date) {
+    final locale = Localizations.localeOf(context).toString();
+    return DateFormat.yMMMd(locale).format(date);
   }
 
   String _formatTotalDuration(TimerPreset preset) {
@@ -52,25 +51,26 @@ class _PresetsScreenState extends State<PresetsScreen> {
   }
 
   void _showDeleteDialog(TimerPreset preset, int index) {
+    final l10n = AppLocalizations.of(context)!;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF1E293B),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
-          'Delete Preset',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        title: Text(
+          l10n.deletePreset,
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         content: Text(
-          "Delete '${preset.name}'?",
+          l10n.deletePresetConfirm(preset.name),
           style: const TextStyle(color: Colors.white70),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Colors.white60),
+            child: Text(
+              l10n.cancel,
+              style: const TextStyle(color: Colors.white60),
             ),
           ),
           TextButton(
@@ -81,12 +81,12 @@ class _PresetsScreenState extends State<PresetsScreen> {
               });
               _savePresets();
               ScaffoldMessenger.of(this.context).showSnackBar(
-                const SnackBar(content: Text('Preset deleted')),
+                SnackBar(content: Text(l10n.presetDeleted)),
               );
             },
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: Colors.redAccent),
+            child: Text(
+              l10n.delete,
+              style: const TextStyle(color: Colors.redAccent),
             ),
           ),
         ],
@@ -97,15 +97,16 @@ class _PresetsScreenState extends State<PresetsScreen> {
 
 
   void _showRenameDialog(TimerPreset preset, int index) {
+    final l10n = AppLocalizations.of(context)!;
     final controller = TextEditingController(text: preset.name);
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF1E293B),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
-          'Rename Preset',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        title: Text(
+          l10n.renamePreset,
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         content: TextField(
           controller: controller,
@@ -115,7 +116,7 @@ class _PresetsScreenState extends State<PresetsScreen> {
           decoration: InputDecoration(
             filled: true,
             fillColor: const Color(0xFF0F172A),
-            hintText: 'Preset name',
+            hintText: l10n.presetName,
             hintStyle: const TextStyle(color: Colors.white38),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -130,9 +131,9 @@ class _PresetsScreenState extends State<PresetsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Colors.white60),
+            child: Text(
+              l10n.cancel,
+              style: const TextStyle(color: Colors.white60),
             ),
           ),
           TextButton(
@@ -146,9 +147,9 @@ class _PresetsScreenState extends State<PresetsScreen> {
               }
               Navigator.pop(context);
             },
-            child: const Text(
-              'Rename',
-              style: TextStyle(color: Colors.blueAccent),
+            child: Text(
+              l10n.rename,
+              style: const TextStyle(color: Colors.blueAccent),
             ),
           ),
         ],
@@ -157,6 +158,7 @@ class _PresetsScreenState extends State<PresetsScreen> {
   }
 
   Widget _buildEmptyState() {
+    final l10n = AppLocalizations.of(context)!;
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -167,14 +169,14 @@ class _PresetsScreenState extends State<PresetsScreen> {
             color: Colors.white.withValues(alpha: 0.2),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'No saved presets yet.',
-            style: TextStyle(color: Colors.white60, fontSize: 16),
+          Text(
+            l10n.noPresets,
+            style: const TextStyle(color: Colors.white60, fontSize: 16),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Save a preset from the timer setup screen.',
-            style: TextStyle(color: Colors.white38, fontSize: 13),
+          Text(
+            l10n.savePresetHint,
+            style: const TextStyle(color: Colors.white38, fontSize: 13),
           ),
         ],
       ),
@@ -182,6 +184,7 @@ class _PresetsScreenState extends State<PresetsScreen> {
   }
 
   Widget _buildPresetCard(TimerPreset preset, int index) {
+    final l10n = AppLocalizations.of(context)!;
     return GestureDetector(
       onTap: () => Navigator.pop(context, preset),
       onLongPress: () => _showRenameDialog(preset, index),
@@ -224,7 +227,7 @@ class _PresetsScreenState extends State<PresetsScreen> {
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(
-                          '${preset.segments.length} segment${preset.segments.length == 1 ? '' : 's'} · ${preset.repeats} repeat${preset.repeats == 1 ? '' : 's'} · ${_formatTotalDuration(preset)}',
+                          '${l10n.segmentsCount(preset.segments.length)} · ${l10n.repeatsCount(preset.repeats)} · ${_formatTotalDuration(preset)}',
                           style: const TextStyle(
                             color: Colors.white60,
                             fontSize: 13,
@@ -236,7 +239,7 @@ class _PresetsScreenState extends State<PresetsScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    _formatDate(preset.createdAt),
+                    _formatDate(context, preset.createdAt),
                     style: const TextStyle(
                       color: Colors.white38,
                       fontSize: 12,
@@ -291,13 +294,13 @@ class _PresetsScreenState extends State<PresetsScreen> {
                       onPressed: () => Navigator.pop(context),
                     ),
                     const SizedBox(width: 8),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Presets',
-                            style: TextStyle(
+                            AppLocalizations.of(context)!.presetsTitle,
+                            style: const TextStyle(
                               fontSize: 32,
                               fontWeight: FontWeight.w900,
                               color: Colors.white,
