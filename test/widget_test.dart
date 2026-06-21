@@ -12,7 +12,7 @@ void main() {
     await tester.pumpWidget(const NTimerApp());
 
     // Verify that the title is displayed.
-    expect(find.text('NTimer'), findsOneWidget);
+    expect(find.text('Timer'), findsOneWidget);
 
     // Verify that the default workout segments ("Work" and "Rest") are displayed.
     expect(find.text('Work'), findsOneWidget);

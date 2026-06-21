@@ -39,7 +39,30 @@ class _SetupScreenState extends State<SetupScreen> {
 
   // Preset tracking
   TimerPreset? _currentPreset;
-  bool _isDirty = false;
+  List<TimerSegment> _baselineSegments = [];
+  int _baselineRepeats = 6;
+
+  bool get _isDirty {
+    if (_currentPreset != null) {
+      return _repeats != _currentPreset!.repeats ||
+          !_areSegmentsEqual(_segments, _currentPreset!.segments);
+    } else {
+      return _repeats != _baselineRepeats ||
+          !_areSegmentsEqual(_segments, _baselineSegments);
+    }
+  }
+
+  bool _areSegmentsEqual(List<TimerSegment> a, List<TimerSegment> b) {
+    if (a.length != b.length) return false;
+    for (int i = 0; i < a.length; i++) {
+      if (a[i].name != b[i].name ||
+          a[i].duration.inSeconds != b[i].duration.inSeconds ||
+          a[i].color.value != b[i].color.value) {
+        return false;
+      }
+    }
+    return true;
+  }
 
   @override
   void initState() {
@@ -57,7 +80,13 @@ class _SetupScreenState extends State<SetupScreen> {
     )));
     _repeats = preset.repeats;
     _currentPreset = preset;
-    _isDirty = markDirty;
+    if (markDirty) {
+      _baselineSegments = [];
+      _baselineRepeats = -1;
+    } else {
+      _baselineSegments = List<TimerSegment>.from(_segments);
+      _baselineRepeats = _repeats;
+    }
   }
 
   Future<void> _loadSavedSettings() async {
@@ -69,7 +98,7 @@ class _SetupScreenState extends State<SetupScreen> {
     final saved = await _persistenceService.loadSettings();
     if (saved != null) {
       final activePresetId = saved['activePresetId'] as String?;
-      final isDirty = saved['isDirty'] as bool? ?? false;
+      final isDirtyVal = saved['isDirty'] as bool? ?? false;
       TimerPreset? matchedPreset;
 
       if (activePresetId != null) {
@@ -86,14 +115,22 @@ class _SetupScreenState extends State<SetupScreen> {
         _repeats = saved['repeats'] as int;
         _isSoundEnabled = saved['isSoundEnabled'] as bool;
         _currentPreset = matchedPreset;
-        _isDirty = matchedPreset != null ? isDirty : false;
+        
+        if (matchedPreset == null && isDirtyVal) {
+          _baselineSegments = [];
+          _baselineRepeats = -1;
+        } else {
+          _baselineSegments = List<TimerSegment>.from(_segments);
+          _baselineRepeats = _repeats;
+        }
       });
     }
   }
 
   void _saveSettings() {
-    _markDirty();
-    _persistSettings();
+    setState(() {
+      _persistSettings();
+    });
   }
 
   /// Persists current settings without marking as dirty.
@@ -105,12 +142,6 @@ class _SetupScreenState extends State<SetupScreen> {
       activePresetId: _currentPreset?.id,
       isDirty: _isDirty,
     );
-  }
-
-  void _markDirty() {
-    if (!_isDirty) {
-      setState(() => _isDirty = true);
-    }
   }
 
   /// Returns true if the user chose to save or discard, false if cancelled.
@@ -176,7 +207,6 @@ class _SetupScreenState extends State<SetupScreen> {
       await _persistenceService.savePresets(presets);
       setState(() {
         _currentPreset = updated;
-        _isDirty = false;
       });
       _persistSettings();
       if (mounted) {
@@ -191,17 +221,23 @@ class _SetupScreenState extends State<SetupScreen> {
     }
   }
 
-  Future<bool> _showNameDialogAndSave() async {
-    final nameController = TextEditingController();
+  Future<bool> _showNameDialogAndSave({String? initialName}) async {
+    final nameController = TextEditingController(text: initialName);
+    if (initialName != null) {
+      nameController.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: initialName.length,
+      );
+    }
     final name = await showDialog<String>(
       context: context,
       builder: (context) {
         return AlertDialog(
           backgroundColor: const Color(0xFF1E293B),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text(
-            'Save Preset',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          title: Text(
+            initialName != null ? 'Save Preset As' : 'Save Preset',
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
           ),
           content: TextField(
             controller: nameController,
@@ -257,7 +293,6 @@ class _SetupScreenState extends State<SetupScreen> {
     await _persistenceService.savePresets(presets);
     setState(() {
       _currentPreset = preset;
-      _isDirty = false;
     });
     _persistSettings();
     if (mounted) {
@@ -278,6 +313,16 @@ class _SetupScreenState extends State<SetupScreen> {
     _doSavePreset();
   }
 
+  void _onMenuSavePresetAs() {
+    if (_segments.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Add at least one segment before saving.')),
+      );
+      return;
+    }
+    _showNameDialogAndSave(initialName: _currentPreset?.name);
+  }
+
   void _onMenuNewPreset() async {
     final proceed = await _checkUnsavedChanges();
     if (!proceed || !mounted) return;
@@ -285,7 +330,8 @@ class _SetupScreenState extends State<SetupScreen> {
       _segments.clear();
       _repeats = 6;
       _currentPreset = null;
-      _isDirty = false;
+      _baselineSegments = [];
+      _baselineRepeats = 6;
     });
     _persistSettings();
   }
@@ -329,7 +375,8 @@ class _SetupScreenState extends State<SetupScreen> {
     final deletedName = _currentPreset!.name;
     setState(() {
       _currentPreset = null;
-      _isDirty = false;
+      _baselineSegments = [];
+      _baselineRepeats = 6;
     });
     _persistSettings();
     if (mounted) {
@@ -806,6 +853,8 @@ class _SetupScreenState extends State<SetupScreen> {
                         switch (value) {
                           case 'save':
                             _onMenuSavePreset();
+                          case 'save_as':
+                            _onMenuSavePresetAs();
                           case 'new':
                             _onMenuNewPreset();
                           case 'delete':
@@ -813,33 +862,52 @@ class _SetupScreenState extends State<SetupScreen> {
                         }
                       },
                       itemBuilder: (context) => [
-                        const PopupMenuItem(
-                          value: 'save',
+                        if (_currentPreset != null && _isDirty)
+                          PopupMenuItem(
+                            value: 'save',
+                            child: Row(
+                              children: [
+                                const Icon(Icons.save_outlined, color: Colors.white70, size: 20),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text('Save Preset', style: const TextStyle(color: Colors.white)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        PopupMenuItem(
+                          value: 'save_as',
                           child: Row(
                             children: [
-                              Icon(Icons.save_outlined, color: Colors.white70, size: 20),
-                              SizedBox(width: 12),
-                              Text('Save Preset', style: TextStyle(color: Colors.white)),
+                              const Icon(Icons.save_as_outlined, color: Colors.white70, size: 20),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text('Save Preset as...', style: const TextStyle(color: Colors.white)),
+                              ),
                             ],
                           ),
                         ),
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'new',
                           child: Row(
                             children: [
-                              Icon(Icons.add_circle_outline, color: Colors.white70, size: 20),
-                              SizedBox(width: 12),
-                              Text('New Preset', style: TextStyle(color: Colors.white)),
+                              const Icon(Icons.add_circle_outline, color: Colors.white70, size: 20),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text('New Preset', style: const TextStyle(color: Colors.white)),
+                              ),
                             ],
                           ),
                         ),
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'delete',
                           child: Row(
                             children: [
-                              Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
-                              SizedBox(width: 12),
-                              Text('Delete Preset', style: TextStyle(color: Colors.redAccent)),
+                              const Icon(Icons.delete_outline, color: Colors.redAccent, size: 20),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text('Delete Preset', style: const TextStyle(color: Colors.redAccent)),
+                              ),
                             ],
                           ),
                         ),
