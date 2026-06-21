@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="128"
+   height="128"
+   viewBox="0 0 33.866665 33.866667"
+   version="1.1"
+   id="svg1"
+   inkscape:version="1.4.4 (dcaf3e7d9e, 2026-05-05)"
+   sodipodi:docname="ntimer.svg"
+   inkscape:export-filename="ntimer.png"
+   inkscape:export-xdpi="384"
+   inkscape:export-ydpi="384"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:xlink="http://www.w3.org/1999/xlink"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="mm"
+     showgrid="true"
+     inkscape:zoom="7.3122063"
+     inkscape:cx="71.250725"
+     inkscape:cy="71.455861"
+     inkscape:window-width="3072"
+     inkscape:window-height="1659"
+     inkscape:window-x="0"
+     inkscape:window-y="0"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="layer1">
+    <inkscape:grid
+       id="grid1"
+       units="px"
+       originx="0"
+       originy="0"
+       spacingx="0.26458333"
+       spacingy="0.26458333"
+       empcolor="#0099e5"
+       empopacity="0.30196078"
+       color="#0099e5"
+       opacity="0.14901961"
+       empspacing="8"
+       enabled="true"
+       visible="true" />
+  </sodipodi:namedview>
+  <defs
+     id="defs1">
+    <linearGradient
+       id="linearGradient12"
+       inkscape:collect="always">
+      <stop
+         style="stop-color:#f2f2f2;stop-opacity:1"
+         offset="0"
+         id="stop12" />
+      <stop
+         style="stop-color:#b3b3b3;stop-opacity:1"
+         offset="1"
+         id="stop13" />
+    </linearGradient>
+    <linearGradient
+       inkscape:collect="always"
+       xlink:href="#linearGradient12"
+       id="linearGradient13"
+       x1="12.7"
+       y1="10.583333"
+       x2="12.7"
+       y2="23.283333"
+       gradientUnits="userSpaceOnUse" />
+    <filter
+       style="color-interpolation-filters:sRGB;"
+       inkscape:label="Drop Shadow"
+       id="filter36"
+       x="-0.14936135"
+       y="-0.074680665"
+       width="1.2987227"
+       height="1.1493613">
+      <feFlood
+         result="flood"
+         in="SourceGraphic"
+         flood-opacity="1.000000"
+         flood-color="rgb(255,82,82)"
+         id="feFlood35" />
+      <feGaussianBlur
+         result="blur"
+         in="SourceGraphic"
+         stdDeviation="0.300000"
+         id="feGaussianBlur35" />
+      <feOffset
+         result="offset"
+         in="blur"
+         dx="0.000000"
+         dy="0.000000"
+         id="feOffset35" />
+      <feComposite
+         result="comp1"
+         operator="in"
+         in="flood"
+         in2="offset"
+         id="feComposite35" />
+      <feComposite
+         result="comp2"
+         operator="over"
+         in="SourceGraphic"
+         in2="comp1"
+         id="feComposite36" />
+    </filter>
+  </defs>
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <path
+       style="fill:none;stroke:#69f0ae;stroke-width:2.11667;stroke-dasharray:none;stroke-opacity:1"
+       d="M 16.404167,2.1259684 C 8.6363915,2.4034896 2.4034891,8.636392 2.1259684,16.404167"
+       id="path1" />
+    <ellipse
+       style="fill:none;stroke:#cccccc;stroke-width:2.11666667;stroke-dasharray:none"
+       id="path2"
+       cx="16.933332"
+       cy="16.933332"
+       rx="11.906249"
+       ry="11.90625" />
+    <path
+       style="fill:none;stroke:#cccccc;stroke-width:2.11667;stroke-dasharray:none"
+       d="M 31.708036,16.404167 C 31.430515,8.6363916 25.197613,2.4034892 17.429838,2.1259685"
+       id="path6"
+       inkscape:transform-center-x="-7.6519348"
+       inkscape:transform-center-y="-7.6519347" />
+    <path
+       style="fill:none;stroke:#69f0ae;stroke-width:2.11667;stroke-dasharray:none;stroke-opacity:1"
+       d="M 17.429838,31.708036 C 25.197613,31.430515 31.430515,25.197613 31.708036,17.429838"
+       id="path7"
+       inkscape:transform-center-x="-7.6519348"
+       inkscape:transform-center-y="7.6519347" />
+    <path
+       style="fill:none;stroke:#ff5252;stroke-width:2.11667;stroke-dasharray:none;stroke-opacity:1"
+       d="m 2.1259687,17.429838 c 0.277521,7.767775 6.510423,14.000677 14.2781983,14.278198"
+       id="path8"
+       inkscape:transform-center-x="7.6519345"
+       inkscape:transform-center-y="7.6519347" />
+    <path
+       style="fill:none;stroke:#ff5252;stroke-width:2.11667;stroke-dasharray:none;stroke-opacity:1"
+       d="M 31.708036,16.404167 C 31.569275,12.520279 29.94167,9.0201099 27.377782,6.4562222"
+       id="path9" />
+    <path
+       style="fill:none;stroke:#ff5252;stroke-width:2.11666667;stroke-dasharray:none;stroke-linecap:round;filter:url(#filter36)"
+       d="m 16.933332,28.839582 c -6.57564,0 -11.9062486,-5.33061 -11.9062486,-11.90625 2e-7,-6.57564 5.3306096,-11.9062494 11.9062486,-11.9062496"
+       id="ellipse12" />
+    <text
+       xml:space="preserve"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:16.9333px;font-family:'Noto Sans';-inkscape-font-specification:'Noto Sans, Bold';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;writing-mode:lr-tb;direction:ltr;fill:url(#linearGradient13);stroke:none;stroke-width:2.11667;stroke-linecap:round;stroke-dasharray:none;stroke-opacity:1;fill-opacity:1"
+       x="10.049968"
+       y="22.978506"
+       id="text12"><tspan
+         sodipodi:role="line"
+         id="tspan12"
+         style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:16.9333px;font-family:'Noto Sans';-inkscape-font-specification:'Noto Sans, Bold';font-variant-ligatures:normal;font-variant-caps:normal;font-variant-numeric:normal;font-variant-east-asian:normal;fill:url(#linearGradient13);stroke:none;stroke-width:2.11667;fill-opacity:1"
+         x="10.049968"
+         y="22.978506">N</tspan></text>
+  </g>
+</svg>

@@ -143,18 +143,10 @@ class _RemindersScreenState extends State<RemindersScreen> {
                           Text(
                             'Reminders',
                             style: TextStyle(
-                              fontSize: 32,
+                              fontSize: 24,
                               fontWeight: FontWeight.w900,
                               color: Colors.white,
                               letterSpacing: 0.5,
-                            ),
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Manage scheduled local reminders',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.white60,
                             ),
                           ),
                         ],
