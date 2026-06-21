@@ -11,8 +11,8 @@ class AudioService {
   factory AudioService() => _instance;
   AudioService._internal();
 
-  final AudioPlayer _lowBeepPlayer = AudioPlayer();
-  final AudioPlayer _highBeepPlayer = AudioPlayer();
+  final AudioPlayer _lowBeepPlayer = AudioPlayer()..setPlayerMode(PlayerMode.lowLatency);
+  final AudioPlayer _highBeepPlayer = AudioPlayer()..setPlayerMode(PlayerMode.lowLatency);
 
   bool _initialized = false;
 

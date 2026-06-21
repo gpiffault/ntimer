@@ -258,6 +258,8 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                         const SizedBox(height: 8),
                         TextFormField(
                           controller: _labelController,
+                          textCapitalization: TextCapitalization.sentences,
+                          autofocus: widget.reminder == null,
                           style: const TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.bold),
                           decoration: InputDecoration(
                             hintText: 'e.g. Morning Workout',
