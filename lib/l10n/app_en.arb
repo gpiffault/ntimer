@@ -208,6 +208,18 @@
   },
   "backToSetupBtn": "BACK TO SETUP",
   "notificationTitle": "NTimer Reminder",
+  "notificationReminderTitle": "Reminder",
+  "@notificationReminderTitle": {
+    "description": "Title of the scheduled reminder local notification"
+  },
+  "notificationChannelName": "Reminders",
+  "@notificationChannelName": {
+    "description": "Name of the notification channel for reminders"
+  },
+  "notificationChannelDescription": "NTimer reminders",
+  "@notificationChannelDescription": {
+    "description": "Description of the notification channel for reminders"
+  },
   "weekdayShortLetters": "M,T,W,T,F,S,S",
   "ordinals": "1st,2nd,3rd,4th,5th",
   "freqDaily": "Daily",

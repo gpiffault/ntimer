@@ -362,6 +362,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get notificationTitle => 'Rappel NTimer';
 
   @override
+  String get notificationReminderTitle => 'Rappel';
+
+  @override
+  String get notificationChannelName => 'Rappels';
+
+  @override
+  String get notificationChannelDescription => 'Rappels NTimer';
+
+  @override
   String get weekdayShortLetters => 'L,M,M,J,V,S,D';
 
   @override

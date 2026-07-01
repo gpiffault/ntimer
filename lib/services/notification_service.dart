@@ -5,6 +5,7 @@ import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:flutter_timezone/flutter_timezone.dart';
 import '../models/reminder.dart';
+import '../l10n/app_localizations.dart';
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -75,12 +76,11 @@ class NotificationService {
     if (!reminder.isEnabled) return;
 
     final List<DateTime> occurrences = _computeNextOccurrences(reminder, 20);
-    final isFrench = PlatformDispatcher.instance.locale.languageCode == 'fr';
-    final title = isFrench ? 'Rappel NTimer' : 'NTimer Reminder';
-    final channelName = isFrench ? 'Rappels' : 'Reminders';
-    final channelDescription = isFrench 
-        ? 'Rappels de séance et de fonctionnalités' 
-        : 'Workout and feature reminders';
+    final locale = PlatformDispatcher.instance.locale;
+    final l10n = lookupAppLocalizations(locale);
+    final title = l10n.notificationReminderTitle;
+    final channelName = l10n.notificationChannelName;
+    final channelDescription = l10n.notificationChannelDescription;
 
     for (int i = 0; i < occurrences.length; i++) {
       final scheduledDate = occurrences[i];

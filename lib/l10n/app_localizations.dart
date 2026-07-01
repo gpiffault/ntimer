@@ -680,6 +680,24 @@ abstract class AppLocalizations {
   /// **'NTimer Reminder'**
   String get notificationTitle;
 
+  /// Title of the scheduled reminder local notification
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder'**
+  String get notificationReminderTitle;
+
+  /// Name of the notification channel for reminders
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get notificationChannelName;
+
+  /// Description of the notification channel for reminders
+  ///
+  /// In en, this message translates to:
+  /// **'NTimer reminders'**
+  String get notificationChannelDescription;
+
   /// No description provided for @weekdayShortLetters.
   ///
   /// In en, this message translates to:

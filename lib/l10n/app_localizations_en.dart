@@ -360,6 +360,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationTitle => 'NTimer Reminder';
 
   @override
+  String get notificationReminderTitle => 'Reminder';
+
+  @override
+  String get notificationChannelName => 'Reminders';
+
+  @override
+  String get notificationChannelDescription => 'NTimer reminders';
+
+  @override
   String get weekdayShortLetters => 'M,T,W,T,F,S,S';
 
   @override
