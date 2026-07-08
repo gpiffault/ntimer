@@ -27,7 +27,7 @@ class NotificationService {
       tz.setLocalLocation(tz.getLocation(timeZoneName));
 
       const AndroidInitializationSettings initializationSettingsAndroid =
-          AndroidInitializationSettings('@mipmap/launcher_icon');
+          AndroidInitializationSettings('ic_notification');
 
       const DarwinInitializationSettings initializationSettingsDarwin =
           DarwinInitializationSettings(
@@ -100,6 +100,7 @@ class NotificationService {
               channelDescription: channelDescription,
               importance: Importance.high,
               priority: Priority.high,
+              icon: 'ic_notification',
             ),
             iOS: const DarwinNotificationDetails(),
           ),
