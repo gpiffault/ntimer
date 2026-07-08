@@ -5,8 +5,9 @@ import '../l10n/app_localizations.dart';
 
 class ReminderEditScreen extends StatefulWidget {
   final Reminder? reminder;
+  final Function(Reminder)? onDelete;
 
-  const ReminderEditScreen({super.key, this.reminder});
+  const ReminderEditScreen({super.key, this.reminder, this.onDelete});
 
   @override
   State<ReminderEditScreen> createState() => _ReminderEditScreenState();
@@ -215,6 +216,38 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
     Navigator.pop(context, newReminder);
   }
 
+  Future<void> _delete() async {
+    if (widget.reminder == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1E293B),
+        title: Text(l10n.deleteReminderTitle),
+        content: Text(l10n.deleteReminderConfirm(widget.reminder!.label)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancelUppercase, style: const TextStyle(color: Colors.white60)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.deleteUppercase, style: const TextStyle(color: Colors.redAccent)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      if (widget.onDelete != null) {
+        widget.onDelete!(widget.reminder!);
+      }
+      if (mounted) {
+        Navigator.pop(context);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -231,6 +264,13 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
+        actions: [
+          if (isEdit)
+            IconButton(
+              icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+              onPressed: _delete,
+            ),
+        ],
       ),
       body: Container(
         height: double.infinity,

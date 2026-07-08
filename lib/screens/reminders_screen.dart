@@ -323,7 +323,17 @@ class _RemindersScreenState extends State<RemindersScreen> {
               final result = await Navigator.push<Reminder?>(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => ReminderEditScreen(reminder: reminder),
+                  builder: (context) => ReminderEditScreen(
+                    reminder: reminder,
+                    onDelete: (r) async {
+                      await _deleteReminder(r);
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text(l10n.deletedReminder(r.label)),
+                        ),
+                      );
+                    },
+                  ),
                 ),
               );
               if (result != null) {
