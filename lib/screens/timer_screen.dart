@@ -298,6 +298,7 @@ class _TimerScreenState extends State<TimerScreen> {
                               constraints.maxHeight * 0.95,
                             );
                             final double size = math.min(maxDim, 360.0).clamp(0.0, 360.0);
+                            final double innerClearRadius = math.max(0.0, size / 2 - 57);
                             return SizedBox(
                               width: size,
                               height: size,
@@ -316,13 +317,14 @@ class _TimerScreenState extends State<TimerScreen> {
                                   ),
                                   // Text Content Inside the Circle
                                   Center(
-                                    child: Padding(
-                                      padding: EdgeInsets.symmetric(horizontal: size * 0.16),
+                                    child: SizedBox(
+                                      width: innerClearRadius * 1.72,
+                                      height: innerClearRadius * 1.52,
                                       child: FittedBox(
                                         fit: BoxFit.scaleDown,
                                         child: ConstrainedBox(
                                           constraints: BoxConstraints(
-                                            maxWidth: math.max(1.0, size * 0.68),
+                                            maxWidth: math.max(1.0, innerClearRadius * 1.72),
                                           ),
                                           child: Column(
                                             mainAxisAlignment: MainAxisAlignment.center,
@@ -362,7 +364,7 @@ class _TimerScreenState extends State<TimerScreen> {
                                                   letterSpacing: 1.0,
                                                 ),
                                               ),
-                                              const SizedBox(height: 20),
+                                              const SizedBox(height: 14),
                                               Text(
                                                 _formatDuration(totalRemaining),
                                                 style: const TextStyle(

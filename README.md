@@ -2,6 +2,12 @@
 
 A structured interval timer and recurring reminders app built with Flutter.
 
+## Screenshots
+
+| Timer Setup | Active Workout | Reminders |
+| :---: | :---: | :---: |
+| <img src="images/screenshot_setup.png" width="240" alt="Timer Setup"> | <img src="images/screenshot_timer.png" width="240" alt="Active Workout"> | <img src="images/screenshot_reminders.png" width="240" alt="Reminders"> |
+
 ## Features
 
 - **Interval Timer Setup**: Configure custom segments with inline names, colors, durations (shifting numeric keypad with keyboard support), drag-and-drop reordering, and repeat counts.
