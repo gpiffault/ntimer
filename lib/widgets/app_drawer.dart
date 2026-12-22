@@ -111,7 +111,7 @@ class AppDrawer extends StatelessWidget {
             const Padding(
               padding: EdgeInsets.all(24.0),
               child: Text(
-                'v${String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0')}',
+                'v${String.fromEnvironment('APP_VERSION', defaultValue: '1.0.1')}',
                 style: TextStyle(
                   color: Colors.white24,
                   fontSize: 12,
