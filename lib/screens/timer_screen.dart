@@ -11,12 +11,16 @@ class TimerScreen extends StatefulWidget {
   final List<TimerSegment> segments;
   final int repeats;
   final bool isSoundEnabled;
+  final AudioService? audioService;
+  final Stopwatch? stopwatch;
 
   const TimerScreen({
     super.key,
     required this.segments,
     required this.repeats,
     required this.isSoundEnabled,
+    this.audioService,
+    this.stopwatch,
   });
 
   @override
@@ -32,8 +36,8 @@ class _TimerScreenState extends State<TimerScreen> {
   late Duration _totalWorkoutDuration;
   
   Timer? _timer;
-  final Stopwatch _stopwatch = Stopwatch();
-  final AudioService _audioService = AudioService();
+  late final Stopwatch _stopwatch;
+  late final AudioService _audioService;
   
   // Tracks beep trigger seconds to ensure sound plays exactly once per second boundary
   final Set<int> _playedBeeps = {};
@@ -46,6 +50,8 @@ class _TimerScreenState extends State<TimerScreen> {
   void initState() {
     super.initState();
     _isSoundEnabled = widget.isSoundEnabled;
+    _stopwatch = widget.stopwatch ?? Stopwatch();
+    _audioService = widget.audioService ?? AudioService();
   }
 
   bool _isWorkoutInitialized = false;
@@ -186,6 +192,9 @@ class _TimerScreenState extends State<TimerScreen> {
   void _finishWorkout() {
     _timer?.cancel();
     _stopwatch.stop();
+    if (_isSoundEnabled) {
+      _audioService.playHighBeep();
+    }
     // Allow screen to sleep again when the workout is finished
     WakelockPlus.disable();
     setState(() {

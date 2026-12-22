@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ntimer/main.dart';
+import 'package:ntimer/screens/setup_screen.dart';
 
 void main() {
   testWidgets('Setup screen menu shows Save Preset as... but not Save Preset initially', (WidgetTester tester) async {
@@ -176,5 +178,138 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Jump'), findsOneWidget);
+  });
+
+  testWidgets('Loading a preset assigns unique IDs so editing second segment leaves first unchanged', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final presetJson = jsonEncode([
+      {
+        'id': 'preset_1',
+        'name': 'HIIT',
+        'repeats': 4,
+        'created_at': '2026-07-01T10:00:00.000',
+        'segments': [
+          {
+            'id': 's1',
+            'name': 'Sprint',
+            'duration_seconds': 20,
+            'color_value': 0xFFFF5252,
+          },
+          {
+            'id': 's2',
+            'name': 'Recover',
+            'duration_seconds': 40,
+            'color_value': 0xFF69F0AE,
+          },
+        ],
+      },
+    ]);
+
+    SharedPreferences.setMockInitialValues({
+      'timer_presets': presetJson,
+    });
+
+    await tester.pumpWidget(const NTimerApp());
+    await tester.pumpAndSettle();
+
+    // Open PresetsScreen and load "HIIT"
+    await tester.tap(find.byIcon(Icons.bookmarks_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('HIIT'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('00:20'), findsOneWidget);
+    expect(find.text('00:40'), findsOneWidget);
+
+    // Edit the second segment's duration (00:40 -> 00:55)
+    await tester.tap(find.text('00:40'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('5'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('5'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+
+    // First segment stays 00:20; second segment updates to 00:55
+    expect(find.text('00:20'), findsOneWidget);
+    expect(find.text('00:55'), findsOneWidget);
+    expect(find.text('00:40'), findsNothing);
+  });
+
+  testWidgets('Reordering first segment past the last succeeds without RangeError', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const NTimerApp());
+    await tester.pumpAndSettle();
+
+    final firstHandle = find.byIcon(Icons.drag_handle).first;
+    final addSegmentBtn = find.text('ADD SEGMENT');
+
+    final start = tester.getCenter(firstHandle);
+    final end = tester.getCenter(addSegmentBtn) + const Offset(0, 40);
+
+    final gesture = await tester.startGesture(start);
+    await tester.pump(const Duration(milliseconds: 100));
+    await gesture.moveTo(end);
+    await tester.pump(const Duration(milliseconds: 100));
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+
+    final rows = tester.widgetList<TimerSegmentRow>(find.byType(TimerSegmentRow)).toList();
+    expect(rows.length, 2);
+    expect(rows[0].segment.name, 'Rest');
+    expect(rows[1].segment.name, 'Work');
+  });
+
+  testWidgets('Editing a segment name inline marks preset dirty and saves without unfocusing', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const NTimerApp());
+    await tester.pumpAndSettle();
+
+    // Save initial preset as "Inline Test"
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save Preset as...'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)),
+      'Inline Test',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Inline Test'), findsOneWidget);
+
+    // Edit first segment name while keeping focus on the TextField
+    final firstNameField = find.widgetWithText(TextField, 'Work');
+    await tester.tap(firstNameField);
+    await tester.pump();
+    await tester.enterText(firstNameField, 'Sprint');
+    await tester.pump();
+
+    // Immediately marked dirty without unfocusing
+    expect(find.text('Inline Test •'), findsOneWidget);
+
+    // Save preset directly from menu while field is still active
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save Preset'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Inline Test'), findsOneWidget);
+    expect(find.text('Inline Test •'), findsNothing);
+
+    final prefs = await SharedPreferences.getInstance();
+    final savedPresets = jsonDecode(prefs.getString('timer_presets')!) as List<dynamic>;
+    final firstSegment = (savedPresets.first['segments'] as List<dynamic>).first;
+    expect(firstSegment['name'], 'Sprint');
   });
 }

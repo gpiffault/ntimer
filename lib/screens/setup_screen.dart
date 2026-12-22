@@ -29,6 +29,10 @@ class _SetupScreenState extends State<SetupScreen> {
   TimerPreset? _currentPreset;
   List<TimerSegment> _baselineSegments = [];
   int _baselineRepeats = 6;
+  int _segmentIdCounter = 0;
+
+  String _nextSegmentId() =>
+      '${DateTime.now().millisecondsSinceEpoch}_${_segmentIdCounter++}';
 
   bool get _isDirty {
     if (_currentPreset != null) {
@@ -98,9 +102,9 @@ class _SetupScreenState extends State<SetupScreen> {
 
   void _applyPreset(TimerPreset preset, {bool markDirty = false}) {
     _segments.clear();
-    _segments.addAll(preset.segments.map((s) => s.copyWith(
-      id: '${DateTime.now().millisecondsSinceEpoch}_${_segments.length}',
-    )));
+    _segments.addAll(
+      preset.segments.map((s) => s.copyWith(id: _nextSegmentId())),
+    );
     _repeats = preset.repeats;
     _currentPreset = preset;
     if (markDirty) {
@@ -459,7 +463,7 @@ class _SetupScreenState extends State<SetupScreen> {
 
   void _addSegment() {
     _segments.add(TimerSegment(
-      id: '${DateTime.now().millisecondsSinceEpoch}_${_segments.length}',
+      id: _nextSegmentId(),
       name: _presetNames[_segments.length % _presetNames.length],
       duration: const Duration(seconds: 30),
       color: _presetColors[_segments.length % _presetColors.length],
@@ -1019,63 +1023,57 @@ class _SetupScreenState extends State<SetupScreen> {
                         child: ReorderableListView.builder(
                           buildDefaultDragHandles: false,
                           padding: const EdgeInsets.symmetric(horizontal: 24),
-                          itemCount: _segments.length + 1,
+                          itemCount: _segments.length,
                           onReorderItem: (oldIndex, newIndex) {
-                            if (oldIndex >= _segments.length) return;
-                            if (newIndex > _segments.length) {
-                              newIndex = _segments.length;
-                            }
+                            if (oldIndex < 0 || oldIndex >= _segments.length) return;
                             setState(() {
                               final item = _segments.removeAt(oldIndex);
-                              _segments.insert(newIndex, item);
+                              final insertIndex = newIndex.clamp(0, _segments.length);
+                              _segments.insert(insertIndex, item);
                             });
                             _saveSettings();
                           },
-                          itemBuilder: (context, index) {
-                            if (index == _segments.length) {
-                              return Container(
-                                key: const ValueKey('add_segment_button'),
-                                margin: const EdgeInsets.only(bottom: 12),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF1E293B).withValues(alpha: 0.3),
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    color: Colors.blueAccent.withValues(alpha: 0.4),
-                                    style: BorderStyle.solid,
-                                    width: 1.5,
-                                  ),
-                                ),
-                                child: InkWell(
-                                  onTap: () {
-                                    setState(() {
-                                      _addSegment();
-                                    });
-                                    _saveSettings();
-                                  },
-                                  borderRadius: BorderRadius.circular(16),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                                    child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        const Icon(Icons.add, color: Colors.blueAccent),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          AppLocalizations.of(context)!.addSegmentBtn,
-                                          style: const TextStyle(
-                                            color: Colors.blueAccent,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 14,
-                                            letterSpacing: 1.0,
-                                          ),
-                                        ),
-                                      ],
+                          footer: Container(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1E293B).withValues(alpha: 0.3),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: Colors.blueAccent.withValues(alpha: 0.4),
+                                style: BorderStyle.solid,
+                                width: 1.5,
+                              ),
+                            ),
+                            child: InkWell(
+                              onTap: () {
+                                setState(() {
+                                  _addSegment();
+                                });
+                                _saveSettings();
+                              },
+                              borderRadius: BorderRadius.circular(16),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(Icons.add, color: Colors.blueAccent),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      AppLocalizations.of(context)!.addSegmentBtn,
+                                      style: const TextStyle(
+                                        color: Colors.blueAccent,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                        letterSpacing: 1.0,
+                                      ),
                                     ),
-                                  ),
+                                  ],
                                 ),
-                              );
-                            }
-
+                              ),
+                            ),
+                          ),
+                          itemBuilder: (context, index) {
                             final segment = _segments[index];
                             return TimerSegmentRow(
                               key: ValueKey(segment.id),
@@ -1089,7 +1087,10 @@ class _SetupScreenState extends State<SetupScreen> {
                               },
                               onChanged: (updated) {
                                 setState(() {
-                                  _segments[index] = updated;
+                                  final idx = _segments.indexWhere((s) => s.id == updated.id);
+                                  if (idx != -1) {
+                                    _segments[idx] = updated;
+                                  }
                                 });
                                 _saveSettings();
                               },
@@ -1380,6 +1381,12 @@ class _TimerSegmentRowState extends State<TimerSegmentRow> {
                 hintStyle: const TextStyle(color: Colors.white30),
               ),
               textInputAction: TextInputAction.done,
+              onChanged: (value) {
+                final trimmed = value.trim();
+                if (trimmed.isNotEmpty && trimmed != widget.segment.name) {
+                  widget.onChanged(widget.segment.copyWith(name: trimmed));
+                }
+              },
               onSubmitted: (value) {
                 final trimmed = value.trim();
                 if (trimmed.isNotEmpty) {

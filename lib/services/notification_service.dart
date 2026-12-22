@@ -69,6 +69,7 @@ class NotificationService {
 
   Future<void> scheduleReminder(Reminder reminder) async {
     if (!_initialized) await init();
+    if (!_initialized) return;
 
     // Cancel existing notifications for this reminder first
     await cancelReminder(reminder.id);
@@ -76,8 +77,7 @@ class NotificationService {
     if (!reminder.isEnabled) return;
 
     final List<DateTime> occurrences = _computeNextOccurrences(reminder, 20);
-    final locale = PlatformDispatcher.instance.locale;
-    final l10n = lookupAppLocalizations(locale);
+    final l10n = resolveLocalizations(PlatformDispatcher.instance.locale);
     final title = l10n.notificationReminderTitle;
     final channelName = l10n.notificationChannelName;
     final channelDescription = l10n.notificationChannelDescription;
@@ -85,7 +85,7 @@ class NotificationService {
     for (int i = 0; i < occurrences.length; i++) {
       final scheduledDate = occurrences[i];
       final tz.TZDateTime tzDateTime = tz.TZDateTime.from(scheduledDate, tz.local);
-      final int notificationId = _getNotificationId(reminder.id, i);
+      final int notificationId = notificationIdFor(reminder.id, i);
 
       try {
         await _notificationsPlugin.zonedSchedule(
@@ -114,9 +114,10 @@ class NotificationService {
 
   Future<void> cancelReminder(String reminderId) async {
     if (!_initialized) await init();
+    if (!_initialized) return;
 
     for (int i = 0; i < 20; i++) {
-      final int notificationId = _getNotificationId(reminderId, i);
+      final int notificationId = notificationIdFor(reminderId, i);
       try {
         await _notificationsPlugin.cancel(id: notificationId);
       } catch (e) {
@@ -127,6 +128,7 @@ class NotificationService {
 
   Future<void> rescheduleAllReminders(List<Reminder> reminders) async {
     if (!_initialized) await init();
+    if (!_initialized) return;
 
     try {
       await _notificationsPlugin.cancelAll();
@@ -141,13 +143,37 @@ class NotificationService {
     }
   }
 
-  int _getNotificationId(String reminderId, int index) {
-    final int hash = (reminderId.hashCode & 0x3FFFFFFF) % 100000000;
-    return hash * 20 + index;
+  @visibleForTesting
+  static AppLocalizations resolveLocalizations(Locale locale) {
+    final resolved = AppLocalizations.delegate.isSupported(locale)
+        ? locale
+        : const Locale('en');
+    return lookupAppLocalizations(resolved);
+  }
+
+  @visibleForTesting
+  static int notificationIdFor(String reminderId, int index) {
+    int hash = 0;
+    for (final codeUnit in reminderId.codeUnits) {
+      hash = ((hash * 31) + codeUnit) & 0x7fffffff;
+    }
+    final bucket = hash % 100000000;
+    return bucket * 20 + index;
   }
 
   List<DateTime> _computeNextOccurrences(Reminder reminder, int count) {
-    final DateTime now = DateTime.now();
+    return computeNextOccurrences(reminder, count);
+  }
+
+  @visibleForTesting
+  static List<DateTime> computeNextOccurrences(
+    Reminder reminder,
+    int count, {
+    DateTime? now,
+  }) {
+    if (count <= 0 || reminder.repeatInterval <= 0) return [];
+
+    final DateTime referenceNow = now ?? DateTime.now();
     final List<DateTime> occurrences = [];
 
     // Ensure we start at target hour and minute
@@ -167,22 +193,34 @@ class NotificationService {
       reminder.minute,
     );
 
+    final DateTime? endThreshold = reminder.endDate != null
+        ? DateTime(
+            reminder.endDate!.year,
+            reminder.endDate!.month,
+            reminder.endDate!.day,
+            23,
+            59,
+            59,
+            999,
+          )
+        : null;
+
     if (reminder.repeatUnit == RepeatUnit.day) {
       int safetyCount = 0;
-      if (current.isBefore(now)) {
-        final int differenceInDays = now.difference(current).inDays;
+      if (current.isBefore(referenceNow)) {
+        final int differenceInDays = referenceNow.difference(current).inDays;
         int daysToSkip = (differenceInDays ~/ reminder.repeatInterval) * reminder.repeatInterval;
         current = DateTime(current.year, current.month, current.day + daysToSkip, reminder.hour, reminder.minute);
-        while (current.isBefore(now)) {
+        while (current.isBefore(referenceNow)) {
           current = DateTime(current.year, current.month, current.day + reminder.repeatInterval, reminder.hour, reminder.minute);
         }
       }
       while (occurrences.length < count && safetyCount < 1000) {
-        if (reminder.endDate != null && current.isAfter(reminder.endDate!)) {
+        if (endThreshold != null && current.isAfter(endThreshold)) {
           break;
         }
 
-        if (!current.isBefore(startThreshold) && current.isAfter(now)) {
+        if (!current.isBefore(startThreshold) && current.isAfter(referenceNow)) {
           occurrences.add(current);
         }
 
@@ -205,8 +243,8 @@ class NotificationService {
           reminder.startDate.day - (reminder.startDate.weekday - 1),
         );
 
-        if (mondayOfWeek.isBefore(now)) {
-          final int differenceInDays = now.difference(mondayOfWeek).inDays;
+        if (mondayOfWeek.isBefore(referenceNow)) {
+          final int differenceInDays = referenceNow.difference(mondayOfWeek).inDays;
           final int differenceInWeeks = differenceInDays ~/ 7;
           int weeksToSkip = (differenceInWeeks ~/ reminder.repeatInterval) * reminder.repeatInterval;
           k = weeksToSkip ~/ reminder.repeatInterval;
@@ -222,6 +260,10 @@ class NotificationService {
             mondayOfWeek.day + k * 7 * reminder.repeatInterval,
           );
 
+          if (endThreshold != null && mondayOfTargetWeek.isAfter(endThreshold)) {
+            break;
+          }
+
           List<DateTime> weekCandidates = [];
           for (int dow in reminder.daysOfWeek) {
             DateTime candidate = DateTime(
@@ -233,8 +275,8 @@ class NotificationService {
             );
 
             if (candidate.isBefore(startThreshold)) continue;
-            if (candidate.isBefore(now)) continue;
-            if (reminder.endDate != null && candidate.isAfter(reminder.endDate!)) continue;
+            if (!candidate.isAfter(referenceNow)) continue;
+            if (endThreshold != null && candidate.isAfter(endThreshold)) continue;
 
             weekCandidates.add(candidate);
           }
@@ -258,7 +300,7 @@ class NotificationService {
       int targetDow = reminder.startDate.weekday;
       int nth = (reminder.startDate.day - 1) ~/ 7 + 1;
 
-      final int monthsDifference = (now.year - reminder.startDate.year) * 12 + (now.month - reminder.startDate.month);
+      final int monthsDifference = (referenceNow.year - reminder.startDate.year) * 12 + (referenceNow.month - reminder.startDate.month);
       if (monthsDifference > 0) {
         int intervalsToSkip = monthsDifference ~/ reminder.repeatInterval;
         k = intervalsToSkip;
@@ -304,10 +346,12 @@ class NotificationService {
           candidate = DateTime(lastDay.year, lastDay.month, lastDay.day - daysToSubtract, reminder.hour, reminder.minute);
         }
 
-        if (!candidate.isBefore(startThreshold) && candidate.isAfter(now)) {
-          if (reminder.endDate == null || !candidate.isAfter(reminder.endDate!)) {
-            occurrences.add(candidate);
-          }
+        if (endThreshold != null && candidate.isAfter(endThreshold)) {
+          break;
+        }
+
+        if (!candidate.isBefore(startThreshold) && candidate.isAfter(referenceNow)) {
+          occurrences.add(candidate);
         }
 
         k++;
@@ -317,7 +361,7 @@ class NotificationService {
       int k = 0;
       int safetyCount = 0;
 
-      final int yearsDifference = now.year - reminder.startDate.year;
+      final int yearsDifference = referenceNow.year - reminder.startDate.year;
       if (yearsDifference > 0) {
         int intervalsToSkip = yearsDifference ~/ reminder.repeatInterval;
         k = intervalsToSkip;
@@ -340,10 +384,12 @@ class NotificationService {
 
         DateTime candidate = DateTime(targetYear, targetMonth, targetDay, reminder.hour, reminder.minute);
 
-        if (!candidate.isBefore(startThreshold) && candidate.isAfter(now)) {
-          if (reminder.endDate == null || !candidate.isAfter(reminder.endDate!)) {
-            occurrences.add(candidate);
-          }
+        if (endThreshold != null && candidate.isAfter(endThreshold)) {
+          break;
+        }
+
+        if (!candidate.isBefore(startThreshold) && candidate.isAfter(referenceNow)) {
+          occurrences.add(candidate);
         }
         k++;
         safetyCount++;

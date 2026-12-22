@@ -2,7 +2,57 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ntimer/models/segment.dart';
 import 'package:ntimer/screens/timer_screen.dart';
+import 'package:ntimer/services/audio_service.dart';
 import 'package:ntimer/l10n/app_localizations.dart';
+
+class _FakeAudioService implements AudioService {
+  int initCalls = 0;
+  int lowBeepCalls = 0;
+  int highBeepCalls = 0;
+
+  @override
+  Future<void> init() async {
+    initCalls++;
+  }
+
+  @override
+  Future<void> playLowBeep() async {
+    lowBeepCalls++;
+  }
+
+  @override
+  Future<void> playHighBeep() async {
+    highBeepCalls++;
+  }
+
+  @override
+  void dispose() {}
+}
+
+class _FakeStopwatch extends Stopwatch {
+  Duration _elapsed = Duration.zero;
+  bool _running = false;
+
+  void advanceTo(Duration value) {
+    _elapsed = value;
+  }
+
+  @override
+  Duration get elapsed => _elapsed;
+
+  @override
+  bool get isRunning => _running;
+
+  @override
+  void start() {
+    _running = true;
+  }
+
+  @override
+  void stop() {
+    _running = false;
+  }
+}
 
 void main() {
   testWidgets('TimerScreen Play/Pause state transitions work', (WidgetTester tester) async {
@@ -47,5 +97,46 @@ void main() {
     // Verify state: should be running again (Pause icon displayed)
     expect(find.byIcon(Icons.pause), findsOneWidget);
     expect(find.byIcon(Icons.play_arrow), findsNothing);
+  });
+
+  testWidgets('TimerScreen plays completion high beep when workout finishes', (WidgetTester tester) async {
+    final fakeAudio = _FakeAudioService();
+    final fakeStopwatch = _FakeStopwatch();
+    final segments = [
+      TimerSegment(
+        id: 'test_segment',
+        name: 'Work',
+        duration: const Duration(seconds: 5),
+        color: Colors.blue,
+      ),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: TimerScreen(
+          segments: segments,
+          repeats: 1,
+          isSoundEnabled: true,
+          audioService: fakeAudio,
+          stopwatch: fakeStopwatch,
+        ),
+      ),
+    );
+
+    expect(fakeAudio.highBeepCalls, 0);
+
+    // Advance into the workout segment (past 3s Prepare)
+    fakeStopwatch.advanceTo(const Duration(seconds: 3, milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(fakeAudio.highBeepCalls, 1);
+
+    // Advance to workout end (3s Prepare + 5s Work = 8s)
+    fakeStopwatch.advanceTo(const Duration(seconds: 8));
+    await tester.pump(const Duration(milliseconds: 60));
+
+    expect(find.text('WORKOUT COMPLETE!'), findsOneWidget);
+    expect(fakeAudio.highBeepCalls, 2);
   });
 }

@@ -141,6 +141,13 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
         if (_monthlyMode == MonthlyMode.lastWeekday && !_isLastWeekday(_startDate)) {
           _monthlyMode = MonthlyMode.nthWeekday;
         }
+
+        if (_endDate != null) {
+          final endDateOnly = DateTime(_endDate!.year, _endDate!.month, _endDate!.day);
+          if (endDateOnly.isBefore(picked)) {
+            _endDate = picked;
+          }
+        }
       });
     }
   }
@@ -642,7 +649,11 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                                   setState(() {
                                     _hasEndDate = val;
                                     if (val && _endDate == null) {
-                                      _endDate = _startDate.add(const Duration(days: 30));
+                                      _endDate = DateTime(
+                                        _startDate.year,
+                                        _startDate.month,
+                                        _startDate.day,
+                                      ).add(const Duration(days: 30));
                                     }
                                   });
                                 },
