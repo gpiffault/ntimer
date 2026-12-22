@@ -422,12 +422,6 @@ abstract class AppLocalizations {
   /// **'Recurrence'**
   String get recurrence;
 
-  /// No description provided for @repeatEvery.
-  ///
-  /// In en, this message translates to:
-  /// **'Repeat every'**
-  String get repeatEvery;
-
   /// No description provided for @repeatEveryUnit.
   ///
   /// In en, this message translates to:
@@ -679,12 +673,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'BACK TO SETUP'**
   String get backToSetupBtn;
-
-  /// No description provided for @notificationTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'NTimer Reminder'**
-  String get notificationTitle;
 
   /// Title of the scheduled reminder local notification
   ///

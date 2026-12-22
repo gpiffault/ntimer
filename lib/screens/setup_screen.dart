@@ -9,9 +9,7 @@ import '../widgets/app_drawer.dart';
 import '../l10n/app_localizations.dart';
 
 class SetupScreen extends StatefulWidget {
-  final TimerPreset? initialPreset;
-
-  const SetupScreen({super.key, this.initialPreset});
+  const SetupScreen({super.key});
 
   @override
   State<SetupScreen> createState() => _SetupScreenState();
@@ -61,24 +59,20 @@ class _SetupScreenState extends State<SetupScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.initialPreset != null) {
-      _applyPreset(widget.initialPreset!, markDirty: false);
-    } else {
-      _segments.add(TimerSegment(
-        id: 'initial_work',
-        name: 'Work',
-        duration: const Duration(seconds: 30),
-        color: _presetColors[0],
-      ));
-      _segments.add(TimerSegment(
-        id: 'initial_rest',
-        name: 'Rest',
-        duration: const Duration(seconds: 30),
-        color: _presetColors[1],
-      ));
-      _baselineSegments = List<TimerSegment>.from(_segments);
-      _baselineRepeats = _repeats;
-    }
+    _segments.add(TimerSegment(
+      id: 'initial_work',
+      name: 'Work',
+      duration: const Duration(seconds: 30),
+      color: _presetColors[0],
+    ));
+    _segments.add(TimerSegment(
+      id: 'initial_rest',
+      name: 'Rest',
+      duration: const Duration(seconds: 30),
+      color: _presetColors[1],
+    ));
+    _baselineSegments = List<TimerSegment>.from(_segments);
+    _baselineRepeats = _repeats;
     _loadSavedSettings();
   }
 
@@ -117,12 +111,8 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 
   Future<void> _loadSavedSettings() async {
-    // If we have an initial preset, skip loading from shared prefs
-    if (widget.initialPreset != null) {
-      _persistSettings();
-      return;
-    }
     final saved = await _persistenceService.loadSettings();
+    if (!mounted) return;
     if (saved != null) {
       final activePresetId = saved['activePresetId'] as String?;
       final isDirtyVal = saved['isDirty'] as bool? ?? false;
@@ -130,6 +120,7 @@ class _SetupScreenState extends State<SetupScreen> {
 
       if (activePresetId != null) {
         final presets = await _persistenceService.loadPresets();
+        if (!mounted) return;
         final matches = presets.where((p) => p.id == activePresetId);
         if (matches.isNotEmpty) {
           matchedPreset = matches.first;
@@ -152,12 +143,6 @@ class _SetupScreenState extends State<SetupScreen> {
         }
       });
     }
-  }
-
-  void _saveSettings() {
-    setState(() {
-      _persistSettings();
-    });
   }
 
   /// Persists current settings without marking as dirty.
@@ -233,15 +218,14 @@ class _SetupScreenState extends State<SetupScreen> {
         presets.add(updated);
       }
       await _persistenceService.savePresets(presets);
+      if (!mounted) return true;
       setState(() {
         _currentPreset = updated;
       });
       _persistSettings();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context)!.presetSaved(updated.name))),
-        );
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context)!.presetSaved(updated.name))),
+      );
       return true;
     } else {
       // No preset yet — ask for name
@@ -251,63 +235,15 @@ class _SetupScreenState extends State<SetupScreen> {
 
   Future<bool> _showNameDialogAndSave({String? initialName}) async {
     final l10n = AppLocalizations.of(context)!;
-    final nameController = TextEditingController(text: initialName);
-    if (initialName != null) {
-      nameController.selection = TextSelection(
-        baseOffset: 0,
-        extentOffset: initialName.length,
-      );
-    }
     final name = await showDialog<String>(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          backgroundColor: const Color(0xFF1E293B),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: Text(
-            initialName != null ? l10n.savePresetAsTitle : l10n.savePresetTitle,
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-          ),
-          content: TextField(
-            controller: nameController,
-            autofocus: true,
-            style: const TextStyle(color: Colors.white),
-            decoration: InputDecoration(
-              hintText: l10n.presetName,
-              hintStyle: const TextStyle(color: Colors.white30),
-              filled: true,
-              fillColor: const Color(0xFF0F172A),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            ),
-            onSubmitted: (value) {
-              final trimmed = value.trim();
-              if (trimmed.isNotEmpty) Navigator.pop(context, trimmed);
-            },
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(l10n.cancel, style: const TextStyle(color: Colors.white60)),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.blueAccent,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              onPressed: () {
-                final trimmed = nameController.text.trim();
-                if (trimmed.isNotEmpty) Navigator.pop(context, trimmed);
-              },
-              child: Text(l10n.save, style: const TextStyle(fontWeight: FontWeight.bold)),
-            ),
-          ],
-        );
-      },
+      builder: (context) => _PresetNameDialog(
+        initialName: initialName,
+        title: initialName != null ? l10n.savePresetAsTitle : l10n.savePresetTitle,
+        hintText: l10n.presetName,
+        cancelLabel: l10n.cancel,
+        saveLabel: l10n.save,
+      ),
     );
     if (name == null || name.isEmpty) return false;
     final preset = TimerPreset(
@@ -320,15 +256,14 @@ class _SetupScreenState extends State<SetupScreen> {
     final presets = await _persistenceService.loadPresets();
     presets.add(preset);
     await _persistenceService.savePresets(presets);
+    if (!mounted) return true;
     setState(() {
       _currentPreset = preset;
     });
     _persistSettings();
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.presetSaved(name))),
-      );
-    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.presetSaved(name))),
+    );
     return true;
   }
 
@@ -401,19 +336,18 @@ class _SetupScreenState extends State<SetupScreen> {
     if (confirm != true || !mounted) return;
     final presets = await _persistenceService.loadPresets();
     presets.removeWhere((p) => p.id == _currentPreset!.id);
-    await _persistenceService.savePresets(presets);
     final deletedName = _currentPreset!.name;
+    await _persistenceService.savePresets(presets);
+    if (!mounted) return;
     setState(() {
       _currentPreset = null;
       _baselineSegments = [];
       _baselineRepeats = 6;
     });
     _persistSettings();
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.presetDeletedWithName(deletedName))),
-      );
-    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.presetDeletedWithName(deletedName))),
+    );
   }
 
   void _navigateToPresets() async {
@@ -590,7 +524,7 @@ class _SetupScreenState extends State<SetupScreen> {
                           _segments[idx] = segment.copyWith(color: color);
                         }
                       });
-                      _saveSettings();
+                      _persistSettings();
                       Navigator.pop(context);
                     },
                     child: Container(
@@ -665,7 +599,7 @@ class _SetupScreenState extends State<SetupScreen> {
                         _segments[idx] = segment.copyWith(duration: Duration(seconds: totalSeconds));
                       }
                     });
-                    _saveSettings();
+                    _persistSettings();
                     Navigator.pop(context);
                     return KeyEventResult.handled;
                   }
@@ -863,7 +797,7 @@ class _SetupScreenState extends State<SetupScreen> {
                               _segments[idx] = segment.copyWith(duration: Duration(seconds: totalSeconds));
                             }
                           });
-                          _saveSettings();
+                          _persistSettings();
                           Navigator.pop(context);
                         },
                         child: Text(
@@ -1049,7 +983,7 @@ class _SetupScreenState extends State<SetupScreen> {
                                 setState(() {
                                   _addSegment();
                                 });
-                                _saveSettings();
+                                _persistSettings();
                               },
                               icon: const Icon(Icons.add),
                               label: Text(
@@ -1075,7 +1009,7 @@ class _SetupScreenState extends State<SetupScreen> {
                               final insertIndex = newIndex.clamp(0, _segments.length);
                               _segments.insert(insertIndex, item);
                             });
-                            _saveSettings();
+                            _persistSettings();
                           },
                           footer: Container(
                             margin: const EdgeInsets.only(bottom: 12),
@@ -1093,7 +1027,7 @@ class _SetupScreenState extends State<SetupScreen> {
                                 setState(() {
                                   _addSegment();
                                 });
-                                _saveSettings();
+                                _persistSettings();
                               },
                               borderRadius: BorderRadius.circular(16),
                               child: Padding(
@@ -1127,7 +1061,7 @@ class _SetupScreenState extends State<SetupScreen> {
                                 setState(() {
                                   _segments.removeAt(index);
                                 });
-                                _saveSettings();
+                                _persistSettings();
                               },
                               onChanged: (updated) {
                                 setState(() {
@@ -1136,7 +1070,7 @@ class _SetupScreenState extends State<SetupScreen> {
                                     _segments[idx] = updated;
                                   }
                                 });
-                                _saveSettings();
+                                _persistSettings();
                               },
                               onColorTap: () => _showColorPicker(segment),
                               onTimeTap: () => _showDurationPicker(segment),
@@ -1183,7 +1117,7 @@ class _SetupScreenState extends State<SetupScreen> {
                                 onPressed: () {
                                   if (_repeats > 1) {
                                     setState(() => _repeats--);
-                                    _saveSettings();
+                                    _persistSettings();
                                   }
                                 },
                               ),
@@ -1203,7 +1137,7 @@ class _SetupScreenState extends State<SetupScreen> {
                                 icon: const Icon(Icons.add, color: Colors.white70),
                                 onPressed: () {
                                   setState(() => _repeats++);
-                                  _saveSettings();
+                                  _persistSettings();
                                 },
                               ),
                             ],
@@ -1278,7 +1212,7 @@ class _SetupScreenState extends State<SetupScreen> {
                         setState(() {
                           _isSoundEnabled = !_isSoundEnabled;
                         });
-                        _saveSettings();
+                        _persistSettings();
                       },
                     ),
                   ],
@@ -1473,6 +1407,98 @@ class _TimerSegmentRowState extends State<TimerSegmentRow> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _PresetNameDialog extends StatefulWidget {
+  final String? initialName;
+  final String title;
+  final String hintText;
+  final String cancelLabel;
+  final String saveLabel;
+
+  const _PresetNameDialog({
+    this.initialName,
+    required this.title,
+    required this.hintText,
+    required this.cancelLabel,
+    required this.saveLabel,
+  });
+
+  @override
+  State<_PresetNameDialog> createState() => _PresetNameDialogState();
+}
+
+class _PresetNameDialogState extends State<_PresetNameDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialName);
+    if (widget.initialName != null) {
+      _controller.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: widget.initialName!.length,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final trimmed = _controller.text.trim();
+    if (trimmed.isNotEmpty) {
+      Navigator.pop(context, trimmed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: const Color(0xFF1E293B),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      title: Text(
+        widget.title,
+        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+      ),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        style: const TextStyle(color: Colors.white),
+        decoration: InputDecoration(
+          hintText: widget.hintText,
+          hintStyle: const TextStyle(color: Colors.white30),
+          filled: true,
+          fillColor: const Color(0xFF0F172A),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        ),
+        onSubmitted: (_) => _submit(),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(widget.cancelLabel, style: const TextStyle(color: Colors.white60)),
+        ),
+        ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.blueAccent,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          onPressed: _submit,
+          child: Text(widget.saveLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
+        ),
+      ],
     );
   }
 }

@@ -5,7 +5,7 @@ import '../l10n/app_localizations.dart';
 
 class ReminderEditScreen extends StatefulWidget {
   final Reminder? reminder;
-  final Function(Reminder)? onDelete;
+  final Future<void> Function(Reminder)? onDelete;
 
   const ReminderEditScreen({super.key, this.reminder, this.onDelete});
 
@@ -247,7 +247,7 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
 
     if (confirm == true) {
       if (widget.onDelete != null) {
-        widget.onDelete!(widget.reminder!);
+        await widget.onDelete!(widget.reminder!);
       }
       if (mounted) {
         Navigator.pop(context);

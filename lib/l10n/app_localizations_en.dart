@@ -204,9 +204,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recurrence => 'Recurrence';
 
   @override
-  String get repeatEvery => 'Repeat every';
-
-  @override
   String repeatEveryUnit(String unit) {
     String _temp0 = intl.Intl.selectLogic(unit, {'other': 'Repeat every'});
     return '$_temp0';
@@ -361,9 +358,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backToSetupBtn => 'BACK TO SETUP';
-
-  @override
-  String get notificationTitle => 'NTimer Reminder';
 
   @override
   String get notificationReminderTitle => 'Reminder';

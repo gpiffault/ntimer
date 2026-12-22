@@ -31,6 +31,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
 
   Future<void> _loadReminders() async {
     final loaded = await _persistenceService.loadReminders();
+    if (!mounted) return;
     setState(() {
       _reminders = loaded;
       _isLoading = false;
@@ -218,17 +219,19 @@ class _RemindersScreenState extends State<RemindersScreen> {
                 builder: (context) => const ReminderEditScreen(),
               ),
             );
-            if (result != null) {
+            if (result != null && mounted) {
               setState(() {
                 _reminders.add(result);
               });
               await _saveReminders();
               await _syncScheduledReminder(result);
-              messenger.showSnackBar(
-                SnackBar(
-                  content: Text(l10n.reminderCreated(result.label)),
-                ),
-              );
+              if (mounted) {
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(l10n.reminderCreated(result.label)),
+                  ),
+                );
+              }
             }
           },
           child: const Icon(Icons.add, size: 28),
@@ -352,7 +355,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
                   ),
                 ),
               );
-              if (result != null) {
+              if (result != null && mounted) {
                 setState(() {
                   final idx = _reminders.indexWhere((r) => r.id == result.id);
                   if (idx != -1) {
@@ -361,11 +364,13 @@ class _RemindersScreenState extends State<RemindersScreen> {
                 });
                 await _saveReminders();
                 await _syncScheduledReminder(result);
-                messenger.showSnackBar(
-                  SnackBar(
-                    content: Text(l10n.reminderUpdated(result.label)),
-                  ),
-                );
+                if (mounted) {
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text(l10n.reminderUpdated(result.label)),
+                    ),
+                  );
+                }
               }
             },
             child: Container(

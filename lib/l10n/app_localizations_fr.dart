@@ -205,9 +205,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get recurrence => 'Récurrence';
 
   @override
-  String get repeatEvery => 'Répéter toutes les';
-
-  @override
   String repeatEveryUnit(String unit) {
     String _temp0 = intl.Intl.selectLogic(unit, {
       'week': 'Répéter toutes les',
@@ -367,9 +364,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get backToSetupBtn => 'RETOUR À LA CONFIGURATION';
-
-  @override
-  String get notificationTitle => 'Rappel NTimer';
 
   @override
   String get notificationReminderTitle => 'Rappel';
