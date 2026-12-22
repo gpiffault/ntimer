@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/reminder.dart';
@@ -40,6 +41,21 @@ class _RemindersScreenState extends State<RemindersScreen> {
     await _persistenceService.saveReminders(_reminders);
   }
 
+  bool get _isIOS => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+  Future<void> _syncScheduledReminder(Reminder reminder) async {
+    if (_isIOS) {
+      if (reminder.isEnabled) {
+        await _notificationService.requestPermissions();
+      }
+      await _notificationService.rescheduleAllReminders(_reminders);
+    } else if (reminder.isEnabled) {
+      await _notificationService.scheduleReminder(reminder);
+    } else {
+      await _notificationService.cancelReminder(reminder.id);
+    }
+  }
+
   Future<void> _toggleReminder(Reminder reminder, bool isEnabled) async {
     final updated = reminder.copyWith(isEnabled: isEnabled);
     setState(() {
@@ -49,11 +65,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
       }
     });
     await _saveReminders();
-    if (isEnabled) {
-      await _notificationService.scheduleReminder(updated);
-    } else {
-      await _notificationService.cancelReminder(reminder.id);
-    }
+    await _syncScheduledReminder(updated);
   }
 
   Future<void> _deleteReminder(Reminder reminder) async {
@@ -61,7 +73,11 @@ class _RemindersScreenState extends State<RemindersScreen> {
       _reminders.removeWhere((r) => r.id == reminder.id);
     });
     await _saveReminders();
-    await _notificationService.cancelReminder(reminder.id);
+    if (_isIOS) {
+      await _notificationService.rescheduleAllReminders(_reminders);
+    } else {
+      await _notificationService.cancelReminder(reminder.id);
+    }
   }
 
   String _formatTime(int hour, int minute) {
@@ -207,7 +223,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
                 _reminders.add(result);
               });
               await _saveReminders();
-              await _notificationService.scheduleReminder(result);
+              await _syncScheduledReminder(result);
               messenger.showSnackBar(
                 SnackBar(
                   content: Text(l10n.reminderCreated(result.label)),
@@ -344,7 +360,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
                   }
                 });
                 await _saveReminders();
-                await _notificationService.scheduleReminder(result);
+                await _syncScheduledReminder(result);
                 messenger.showSnackBar(
                   SnackBar(
                     content: Text(l10n.reminderUpdated(result.label)),

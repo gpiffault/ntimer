@@ -54,6 +54,7 @@
   "anchorDateRecurrence": "Date d'ancrage pour la récurrence",
   "recurrence": "Récurrence",
   "repeatEvery": "Répéter toutes les",
+  "repeatEveryUnit": "{unit, select, week{Répéter toutes les} year{Répéter toutes les} other{Répéter tous les}}",
   "invalidIntervalValidator": "Invalide",
   "day": "jour",
   "days": "jours",

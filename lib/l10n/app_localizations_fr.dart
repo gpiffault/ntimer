@@ -208,6 +208,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get repeatEvery => 'Répéter toutes les';
 
   @override
+  String repeatEveryUnit(String unit) {
+    String _temp0 = intl.Intl.selectLogic(unit, {
+      'week': 'Répéter toutes les',
+      'year': 'Répéter toutes les',
+      'other': 'Répéter tous les',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get invalidIntervalValidator => 'Invalide';
 
   @override

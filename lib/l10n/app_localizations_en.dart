@@ -207,6 +207,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get repeatEvery => 'Repeat every';
 
   @override
+  String repeatEveryUnit(String unit) {
+    String _temp0 = intl.Intl.selectLogic(unit, {'other': 'Repeat every'});
+    return '$_temp0';
+  }
+
+  @override
   String get invalidIntervalValidator => 'Invalid';
 
   @override

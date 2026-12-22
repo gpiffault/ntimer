@@ -34,6 +34,7 @@ class _TimerScreenState extends State<TimerScreen> {
   Duration _activeIntervalElapsed = Duration.zero;
   Duration _totalWorkoutElapsed = Duration.zero;
   late Duration _totalWorkoutDuration;
+  late Duration _workoutOnlyDuration;
   
   Timer? _timer;
   late final Stopwatch _stopwatch;
@@ -86,7 +87,12 @@ class _TimerScreenState extends State<TimerScreen> {
       }
     }
 
-    // 3. Calculate total duration including Prepare segment
+    // 3. Calculate workout-only and total duration (including Prepare segment)
+    _workoutOnlyDuration = widget.segments.fold(
+          Duration.zero,
+          (sum, segment) => sum + segment.duration,
+        ) *
+        widget.repeats;
     _totalWorkoutDuration = _allIntervals.fold(
       Duration.zero,
       (sum, segment) => sum + segment.duration,
@@ -290,7 +296,11 @@ class _TimerScreenState extends State<TimerScreen> {
                       ? _buildFinishedWidget()
                       : LayoutBuilder(
                           builder: (context, constraints) {
-                            final double size = math.min(constraints.maxWidth * 0.85, 360);
+                            final double maxDim = math.min(
+                              constraints.maxWidth * 0.85,
+                              constraints.maxHeight * 0.95,
+                            );
+                            final double size = math.min(maxDim, 360.0).clamp(0.0, 360.0);
                             return SizedBox(
                               width: size,
                               height: size,
@@ -309,60 +319,74 @@ class _TimerScreenState extends State<TimerScreen> {
                                   ),
                                   // Text Content Inside the Circle
                                   Center(
-                                    child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Text(
-                                          currentSegment?.name.toUpperCase() ?? '',
-                                          style: TextStyle(
-                                            fontSize: 22,
-                                            fontWeight: FontWeight.w900,
-                                            color: currentSegment?.color ?? Colors.white,
-                                            letterSpacing: 2.0,
+                                    child: Padding(
+                                      padding: EdgeInsets.symmetric(horizontal: size * 0.16),
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: ConstrainedBox(
+                                          constraints: BoxConstraints(
+                                            maxWidth: math.max(1.0, size * 0.68),
+                                          ),
+                                          child: Column(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Text(
+                                                currentSegment?.name.toUpperCase() ?? '',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                textAlign: TextAlign.center,
+                                                style: TextStyle(
+                                                  fontSize: 22,
+                                                  fontWeight: FontWeight.w900,
+                                                  color: currentSegment?.color ?? Colors.white,
+                                                  letterSpacing: 2.0,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 8),
+                                              Text(
+                                                _formatCountdown(
+                                                  currentSegment?.duration ?? Duration.zero,
+                                                  _activeIntervalElapsed,
+                                                ),
+                                                style: const TextStyle(
+                                                  fontSize: 68,
+                                                  fontWeight: FontWeight.w900,
+                                                  color: Colors.white,
+                                                  fontFeatures: [FontFeature.tabularFigures()],
+                                                ),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                AppLocalizations.of(context)!.remainingInSegment,
+                                                style: const TextStyle(
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.white38,
+                                                  letterSpacing: 1.0,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 20),
+                                              Text(
+                                                _formatDuration(totalRemaining),
+                                                style: const TextStyle(
+                                                  fontSize: 20,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.white60,
+                                                ),
+                                              ),
+                                              Text(
+                                                AppLocalizations.of(context)!.totalTimeRemaining,
+                                                style: const TextStyle(
+                                                  fontSize: 9,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.white30,
+                                                  letterSpacing: 0.5,
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
-                                        const SizedBox(height: 8),
-                                        Text(
-                                          _formatCountdown(
-                                            currentSegment?.duration ?? Duration.zero,
-                                            _activeIntervalElapsed,
-                                          ),
-                                          style: const TextStyle(
-                                            fontSize: 68,
-                                            fontWeight: FontWeight.w900,
-                                            color: Colors.white,
-                                            fontFeatures: [FontFeature.tabularFigures()],
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          AppLocalizations.of(context)!.remainingInSegment,
-                                          style: const TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.white38,
-                                            letterSpacing: 1.0,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 20),
-                                        Text(
-                                          _formatDuration(totalRemaining),
-                                          style: const TextStyle(
-                                            fontSize: 20,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.white60,
-                                          ),
-                                        ),
-                                        Text(
-                                          AppLocalizations.of(context)!.totalTimeRemaining,
-                                          style: const TextStyle(
-                                            fontSize: 9,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.white30,
-                                            letterSpacing: 0.5,
-                                          ),
-                                        ),
-                                      ],
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -541,7 +565,7 @@ class _TimerScreenState extends State<TimerScreen> {
                   children: [
                     _buildSummaryRow(l10n.totalRepeatsStat, l10n.roundsCount(widget.repeats)),
                     const Divider(color: Colors.white10, height: 24),
-                    _buildSummaryRow(l10n.totalDurationStat, _formatDuration(_totalWorkoutDuration)),
+                    _buildSummaryRow(l10n.totalDurationStat, _formatDuration(_workoutOnlyDuration)),
                     const Divider(color: Colors.white10, height: 24),
                     _buildSummaryRow(l10n.workoutIntervalsStat, l10n.intervalsCount(widget.segments.length * widget.repeats)),
                   ],

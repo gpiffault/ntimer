@@ -14,16 +14,36 @@ class AudioService {
   final AudioPlayer _highBeepPlayer = AudioPlayer()..setPlayerMode(PlayerMode.lowLatency);
 
   bool _initialized = false;
+  Future<void>? _initFuture;
 
-  Future<void> init() async {
-    if (_initialized) return;
+  Future<void> init() {
+    if (_initialized) return Future.value();
+    return _initFuture ??= _doInit();
+  }
 
+  Future<void> _doInit() async {
     try {
+      final audioContext = AudioContext(
+        android: const AudioContextAndroid(
+          contentType: AndroidContentType.sonification,
+          usageType: AndroidUsageType.assistanceSonification,
+          audioFocus: AndroidAudioFocus.none,
+        ),
+        iOS: AudioContextIOS(
+          category: AVAudioSessionCategory.playback,
+          options: {AVAudioSessionOptions.mixWithOthers},
+        ),
+      );
+
+      // Configure audio context before loading sources so SoundPool is not unloaded
+      await _lowBeepPlayer.setAudioContext(audioContext);
+      await _highBeepPlayer.setAudioContext(audioContext);
+
       // Generate low beep (880 Hz, 0.15 seconds)
-      final lowBytes = _generateSineWav(frequency: 880.0, durationSec: 0.15, sampleRate: 22050);
+      final lowBytes = generateSineWav(frequency: 880.0, durationSec: 0.15, sampleRate: 22050);
       
       // Generate high beep (1760 Hz, 0.30 seconds)
-      final highBytes = _generateSineWav(frequency: 1760.0, durationSec: 0.30, sampleRate: 22050);
+      final highBytes = generateSineWav(frequency: 1760.0, durationSec: 0.30, sampleRate: 22050);
 
       if (kIsWeb) {
         final lowBase64 = base64Encode(lowBytes);
@@ -32,12 +52,15 @@ class AudioService {
         await _lowBeepPlayer.setSource(UrlSource('data:audio/wav;base64,$lowBase64'));
         await _highBeepPlayer.setSource(UrlSource('data:audio/wav;base64,$highBase64'));
       } else {
-        final tempDir = await getTemporaryDirectory();
+        final supportDir = await getApplicationSupportDirectory();
+        if (!await supportDir.exists()) {
+          await supportDir.create(recursive: true);
+        }
         
-        final lowFile = File('${tempDir.path}/low_beep.wav');
+        final lowFile = File('${supportDir.path}/low_beep.wav');
         await lowFile.writeAsBytes(lowBytes);
         
-        final highFile = File('${tempDir.path}/high_beep.wav');
+        final highFile = File('${supportDir.path}/high_beep.wav');
         await highFile.writeAsBytes(highBytes);
         
         await _lowBeepPlayer.setSource(DeviceFileSource(lowFile.path));
@@ -50,6 +73,7 @@ class AudioService {
 
       _initialized = true;
     } catch (e) {
+      _initFuture = null;
       debugPrint('Error initializing audio: $e');
     }
   }
@@ -74,7 +98,8 @@ class AudioService {
     }
   }
 
-  Uint8List _generateSineWav({
+  @visibleForTesting
+  static Uint8List generateSineWav({
     required double frequency,
     required double durationSec,
     required int sampleRate,

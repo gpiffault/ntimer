@@ -452,7 +452,7 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                         // Repeat Every X Unit
                         Row(
                           children: [
-                            Text(l10n.repeatEvery, style: const TextStyle(color: Colors.white70, fontSize: 15)),
+                            Text(l10n.repeatEveryUnit(_repeatUnit.name), style: const TextStyle(color: Colors.white70, fontSize: 15)),
                             const SizedBox(width: 12),
                             SizedBox(
                                width: 60,

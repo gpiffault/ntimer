@@ -138,5 +138,46 @@ void main() {
 
     expect(find.text('WORKOUT COMPLETE!'), findsOneWidget);
     expect(fakeAudio.highBeepCalls, 2);
+    // Workout-only duration excludes the 3s Prepare phase (5s, not 8s)
+    expect(find.text('00:05'), findsOneWidget);
+    expect(find.text('00:08'), findsNothing);
+  });
+
+  testWidgets('TimerScreen fits landscape layout with long segment name without overflow', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final fakeAudio = _FakeAudioService();
+    final fakeStopwatch = _FakeStopwatch()..advanceTo(const Duration(seconds: 4));
+
+    final segments = [
+      TimerSegment(
+        id: 'long_seg',
+        name: 'Extremely Long High Intensity Interval Training Segment Name',
+        duration: const Duration(seconds: 30),
+        color: Colors.cyanAccent,
+      ),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: TimerScreen(
+          segments: segments,
+          repeats: 1,
+          isSoundEnabled: false,
+          audioService: fakeAudio,
+          stopwatch: fakeStopwatch,
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 60));
+
+    expect(tester.takeException(), isNull);
   });
 }

@@ -233,4 +233,21 @@ void main() {
       ]);
     });
   });
+
+  group('NotificationService.occurrencesPerReminder', () {
+    test('keeps 20 per reminder on non-iOS platforms', () {
+      expect(NotificationService.occurrencesPerReminder(enabledReminderCount: 0, isIOS: false), 0);
+      expect(NotificationService.occurrencesPerReminder(enabledReminderCount: 1, isIOS: false), 20);
+      expect(NotificationService.occurrencesPerReminder(enabledReminderCount: 10, isIOS: false), 20);
+    });
+
+    test('caps total scheduled notifications to 64 on iOS', () {
+      expect(NotificationService.occurrencesPerReminder(enabledReminderCount: 0, isIOS: true), 0);
+      expect(NotificationService.occurrencesPerReminder(enabledReminderCount: 1, isIOS: true), 20);
+      expect(NotificationService.occurrencesPerReminder(enabledReminderCount: 3, isIOS: true), 20);
+      expect(NotificationService.occurrencesPerReminder(enabledReminderCount: 4, isIOS: true), 16);
+      expect(NotificationService.occurrencesPerReminder(enabledReminderCount: 10, isIOS: true), 6);
+      expect(NotificationService.occurrencesPerReminder(enabledReminderCount: 100, isIOS: true), 1);
+    });
+  });
 }

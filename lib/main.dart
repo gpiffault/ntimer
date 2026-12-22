@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'l10n/app_localizations.dart';
@@ -15,15 +16,18 @@ void main() async {
     systemNavigationBarIconBrightness: Brightness.light,
   ));
 
-  // Initialize notifications and reschedule active ones
+  runApp(const NTimerApp());
+
+  unawaited(_initAndRescheduleReminders());
+}
+
+Future<void> _initAndRescheduleReminders() async {
   final notificationService = NotificationService();
   await notificationService.init();
-  
+
   final persistenceService = PersistenceService();
   final reminders = await persistenceService.loadReminders();
   await notificationService.rescheduleAllReminders(reminders);
-
-  runApp(const NTimerApp());
 }
 
 class NTimerApp extends StatelessWidget {

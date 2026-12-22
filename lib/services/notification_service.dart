@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
@@ -12,10 +13,24 @@ class NotificationService {
   factory NotificationService() => _instance;
   NotificationService._internal();
 
+  static const int maxOccurrencesPerReminder = 20;
+  static const int iosMaxTotalNotifications = 64;
+
   final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
   bool _initialized = false;
+
+  @visibleForTesting
+  static int occurrencesPerReminder({
+    required int enabledReminderCount,
+    required bool isIOS,
+  }) {
+    if (enabledReminderCount <= 0) return 0;
+    if (!isIOS) return maxOccurrencesPerReminder;
+    return (iosMaxTotalNotifications ~/ enabledReminderCount)
+        .clamp(1, maxOccurrencesPerReminder);
+  }
 
   Future<void> init() async {
     if (_initialized) return;
@@ -45,6 +60,17 @@ class NotificationService {
         settings: initializationSettings,
       );
 
+      _initialized = true;
+    } catch (e) {
+      debugPrint('Error initializing NotificationService: $e');
+    }
+  }
+
+  Future<void> requestPermissions() async {
+    if (!_initialized) await init();
+    if (!_initialized) return;
+
+    try {
       // Request permissions for Android 13+
       await _notificationsPlugin
           .resolvePlatformSpecificImplementation<
@@ -60,23 +86,33 @@ class NotificationService {
             badge: true,
             sound: true,
           );
-
-      _initialized = true;
     } catch (e) {
-      debugPrint('Error initializing NotificationService: $e');
+      debugPrint('Error requesting notification permissions: $e');
     }
   }
 
-  Future<void> scheduleReminder(Reminder reminder) async {
+  Future<void> scheduleReminder(
+    Reminder reminder, {
+    int? maxOccurrences,
+    bool skipCancel = false,
+    bool requestPermission = true,
+  }) async {
     if (!_initialized) await init();
     if (!_initialized) return;
 
-    // Cancel existing notifications for this reminder first
-    await cancelReminder(reminder.id);
+    if (!skipCancel) {
+      // Cancel existing notifications for this reminder first
+      await cancelReminder(reminder.id);
+    }
 
     if (!reminder.isEnabled) return;
 
-    final List<DateTime> occurrences = _computeNextOccurrences(reminder, 20);
+    if (requestPermission) {
+      await requestPermissions();
+    }
+
+    final int count = maxOccurrences ?? maxOccurrencesPerReminder;
+    final List<DateTime> occurrences = _computeNextOccurrences(reminder, count);
     final l10n = resolveLocalizations(PlatformDispatcher.instance.locale);
     final title = l10n.notificationReminderTitle;
     final channelName = l10n.notificationChannelName;
@@ -116,7 +152,7 @@ class NotificationService {
     if (!_initialized) await init();
     if (!_initialized) return;
 
-    for (int i = 0; i < 20; i++) {
+    for (int i = 0; i < maxOccurrencesPerReminder; i++) {
       final int notificationId = notificationIdFor(reminderId, i);
       try {
         await _notificationsPlugin.cancel(id: notificationId);
@@ -136,10 +172,22 @@ class NotificationService {
       debugPrint('Error cancelling all notifications: $e');
     }
 
-    for (final reminder in reminders) {
-      if (reminder.isEnabled) {
-        await scheduleReminder(reminder);
-      }
+    final enabled = reminders.where((r) => r.isEnabled).toList();
+    if (enabled.isEmpty) return;
+
+    final isIOS = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    final perReminder = occurrencesPerReminder(
+      enabledReminderCount: enabled.length,
+      isIOS: isIOS,
+    );
+
+    for (final reminder in enabled) {
+      await scheduleReminder(
+        reminder,
+        maxOccurrences: perReminder,
+        skipCancel: true,
+        requestPermission: false,
+      );
     }
   }
 

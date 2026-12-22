@@ -312,4 +312,96 @@ void main() {
     final firstSegment = (savedPresets.first['segments'] as List<dynamic>).first;
     expect(firstSegment['name'], 'Sprint');
   });
+
+  testWidgets('Duration picker displays inline error for 00:00 and clears on digit input', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const NTimerApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('00:30').first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+
+    // Error is rendered inside the bottom sheet (not a SnackBar behind it)
+    expect(find.text('Duration must be greater than 0.'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+
+    await tester.tap(find.text('5'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Duration must be greater than 0.'), findsNothing);
+  });
+
+  testWidgets('Renaming or deleting active preset in PresetsScreen syncs SetupScreen on return', (WidgetTester tester) async {
+    final presetJson = jsonEncode([
+      {
+        'id': 'preset_sync_1',
+        'name': 'Original Name',
+        'repeats': 3,
+        'created_at': '2026-07-01T10:00:00.000',
+        'segments': [
+          {
+            'id': 's1',
+            'name': 'Work',
+            'duration_seconds': 30,
+            'color_value': 0xFFFF5252,
+          },
+        ],
+      },
+    ]);
+
+    SharedPreferences.setMockInitialValues({
+      'timer_presets': presetJson,
+    });
+
+    await tester.pumpWidget(const NTimerApp());
+    await tester.pumpAndSettle();
+
+    // Load "Original Name"
+    await tester.tap(find.byIcon(Icons.bookmarks_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Original Name'));
+    await tester.pumpAndSettle();
+    expect(find.text('Original Name'), findsOneWidget);
+
+    // Go back to PresetsScreen and rename it via long press
+    await tester.tap(find.byIcon(Icons.bookmarks_outlined));
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('Original Name'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)),
+      'Renamed Preset',
+    );
+    await tester.tap(find.text('Rename'));
+    await tester.pumpAndSettle();
+
+    // Navigate back without selecting a preset
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    expect(find.text('Renamed Preset'), findsOneWidget);
+    expect(find.text('Original Name'), findsNothing);
+
+    // Go back to PresetsScreen and delete it
+    await tester.tap(find.byIcon(Icons.bookmarks_outlined));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.delete_outline));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+
+    // Navigate back without selecting a preset
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+    expect(find.text('Renamed Preset'), findsNothing);
+  });
 }

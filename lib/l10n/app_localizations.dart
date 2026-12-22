@@ -428,6 +428,12 @@ abstract class AppLocalizations {
   /// **'Repeat every'**
   String get repeatEvery;
 
+  /// No description provided for @repeatEveryUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'{unit, select, other{Repeat every}}'**
+  String repeatEveryUnit(String unit);
+
   /// No description provided for @invalidIntervalValidator.
   ///
   /// In en, this message translates to:

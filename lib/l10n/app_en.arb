@@ -117,6 +117,14 @@
   "anchorDateRecurrence": "Anchor date for recurrence",
   "recurrence": "Recurrence",
   "repeatEvery": "Repeat every",
+  "repeatEveryUnit": "{unit, select, other{Repeat every}}",
+  "@repeatEveryUnit": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "invalidIntervalValidator": "Invalid",
   "day": "day",
   "days": "days",

@@ -421,6 +421,29 @@ class _SetupScreenState extends State<SetupScreen> {
       context,
       MaterialPageRoute(builder: (context) => const PresetsScreen()),
     );
+    if (!mounted) return;
+
+    if (_currentPreset != null) {
+      final presets = await _persistenceService.loadPresets();
+      if (!mounted) return;
+      final matches = presets.where((p) => p.id == _currentPreset!.id);
+      if (matches.isNotEmpty) {
+        final matched = matches.first;
+        if (matched.name != _currentPreset!.name) {
+          setState(() {
+            _currentPreset = matched;
+          });
+        }
+      } else {
+        setState(() {
+          _currentPreset = null;
+          _baselineSegments = [];
+          _baselineRepeats = -1;
+        });
+        _persistSettings();
+      }
+    }
+
     if (result != null && mounted) {
       final proceed = await _checkUnsavedChanges();
       if (!proceed || !mounted) return;
@@ -603,6 +626,7 @@ class _SetupScreenState extends State<SetupScreen> {
 
   void _showDurationPicker(TimerSegment segment) {
     String digits = "0000";
+    String? errorMessage;
 
     showModalBottomSheet(
       context: context,
@@ -622,6 +646,7 @@ class _SetupScreenState extends State<SetupScreen> {
                   if (key == LogicalKeyboardKey.backspace) {
                     setModalState(() {
                       digits = '0${digits.substring(0, digits.length - 1)}';
+                      errorMessage = null;
                     });
                     return KeyEventResult.handled;
                   } else if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
@@ -629,9 +654,9 @@ class _SetupScreenState extends State<SetupScreen> {
                     final int s = int.parse(displaySec);
                     final totalSeconds = (m * 60) + s;
                     if (totalSeconds <= 0) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(AppLocalizations.of(context)!.durationGreaterZero)),
-                      );
+                      setModalState(() {
+                        errorMessage = AppLocalizations.of(context)!.durationGreaterZero;
+                      });
                       return KeyEventResult.handled;
                     }
                     setState(() {
@@ -665,6 +690,7 @@ class _SetupScreenState extends State<SetupScreen> {
                       if (digits.length > 4) {
                         digits = digits.substring(digits.length - 4);
                       }
+                      errorMessage = null;
                     });
                     return KeyEventResult.handled;
                   }
@@ -766,6 +792,7 @@ class _SetupScreenState extends State<SetupScreen> {
                                 if (digits.length > 4) {
                                   digits = digits.substring(digits.length - 4);
                                 }
+                                errorMessage = null;
                               });
                             }),
                           _buildKeypadButton('00', () {
@@ -774,6 +801,7 @@ class _SetupScreenState extends State<SetupScreen> {
                               if (digits.length > 4) {
                                 digits = digits.substring(digits.length - 4);
                               }
+                              errorMessage = null;
                             });
                           }),
                           _buildKeypadButton('0', () {
@@ -782,16 +810,32 @@ class _SetupScreenState extends State<SetupScreen> {
                               if (digits.length > 4) {
                                 digits = digits.substring(digits.length - 4);
                               }
+                              errorMessage = null;
                             });
                           }),
                           _buildKeypadIconButton(Icons.backspace_outlined, () {
                             setModalState(() {
                               digits = '0${digits.substring(0, digits.length - 1)}';
+                              errorMessage = null;
                             });
                           }),
                         ],
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 16),
+
+                      if (errorMessage != null) ...[
+                        Text(
+                          errorMessage!,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.redAccent,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ] else
+                        const SizedBox(height: 8),
                       
                       // Confirm button
                       ElevatedButton(
@@ -808,9 +852,9 @@ class _SetupScreenState extends State<SetupScreen> {
                           final int s = int.parse(displaySec);
                           final totalSeconds = (m * 60) + s;
                           if (totalSeconds <= 0) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(AppLocalizations.of(context)!.durationGreaterZero)),
-                            );
+                            setModalState(() {
+                              errorMessage = AppLocalizations.of(context)!.durationGreaterZero;
+                            });
                             return;
                           }
                           setState(() {
