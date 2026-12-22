@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/segment.dart';
 import '../models/timer_preset.dart';
 import '../services/persistence_service.dart';
