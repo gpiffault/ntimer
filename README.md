@@ -1,6 +1,6 @@
 # NTimer
 
-A structured interval timer and recurring reminders app built with Flutter.
+A structured interval timer and recurring reminders app.
 
 ## Screenshots
 
@@ -35,7 +35,38 @@ FLUTTER_BIN=/path/to/flutter CHROME_EXECUTABLE=/path/to/chrome ./flutter test
 FLUTTER_BIN=/path/to/flutter ADB_BIN=/path/to/adb ./update-android.sh
 ```
 
+## Releasing & Android Signing
+
+App ID: `io.github.gpiffault.ntimer`.
+
+### Local Release Signing
+
+Create `android/key.properties` (gitignored):
+
+```properties
+storeFile=/path/to/android-apps.jks
+storePassword=YOUR_STORE_PASSWORD
+keyAlias=release-common
+keyPassword=YOUR_KEY_PASSWORD
+```
+
+If `android/key.properties` is absent, Gradle falls back to the debug signing config so clean checkouts can still build.
+
+### Automated GitHub Releases
+
+Pushing a tag matching `v*` triggers `.github/workflows/release.yml`, which verifies the codebase, builds a signed release APK, and publishes it with `SHA256SUMS.txt` on GitHub Releases. Configure these repository secrets under **Settings → Secrets and variables → Actions**:
+
+- `ANDROID_KEYSTORE_BASE64`: output of `base64 -w 0 ~/keys/android-apps.jks`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_PASSWORD`
+- `ANDROID_KEY_ALIAS` (e.g., `release-common`)
+
+Cut a release with:
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
 ## Notes
 
 - Audio beeps are synthesized programmatically as WAV byte buffers in `lib/services/audio_service.dart` (no audio asset files).
-- Android release builds currently use the debug signing config and `com.example.ntimer` application ID until production signing is configured.
