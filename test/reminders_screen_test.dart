@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ntimer/l10n/app_localizations.dart';
 import 'package:ntimer/main.dart';
 import 'package:ntimer/screens/reminder_edit_screen.dart';
 
 void main() {
   testWidgets('Delete reminder from edit screen removes it from list and updates persistence', (WidgetTester tester) async {
-    // Mock the flutter_timezone channel to prevent the NotificationService init from hanging
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      const MethodChannel('flutter_timezone'),
+    // Register platform implementation and mock channels so NotificationService.init() succeeds cleanly
+    AndroidFlutterLocalNotificationsPlugin.registerWith();
+    final messenger = tester.binding.defaultBinaryMessenger;
+    const timezoneChannel = MethodChannel('flutter_timezone');
+    const notificationsChannel = MethodChannel('dexterous.com/flutter/local_notifications');
+
+    messenger.setMockMethodCallHandler(
+      timezoneChannel,
       (MethodCall methodCall) async {
         if (methodCall.method == 'getLocalTimezone') {
           return 'America/New_York';
@@ -18,13 +25,20 @@ void main() {
       },
     );
 
-    // Mock local notifications channels as well
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      const MethodChannel('dexterous.com/flutter/local_notifications'),
+    messenger.setMockMethodCallHandler(
+      notificationsChannel,
       (MethodCall methodCall) async {
+        if (methodCall.method == 'initialize') {
+          return true;
+        }
         return null;
       },
     );
+
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(timezoneChannel, null);
+      messenger.setMockMethodCallHandler(notificationsChannel, null);
+    });
 
     // Set up mock SharedPreferences with an existing reminder
     SharedPreferences.setMockInitialValues({
@@ -96,5 +110,42 @@ void main() {
     // 3. Verify we are on the Add Reminder screen and the delete button is NOT present in the AppBar
     expect(find.byType(ReminderEditScreen), findsOneWidget);
     expect(find.byIcon(Icons.delete_outline), findsNothing);
+  });
+
+  testWidgets('ReminderEditScreen uses grammatical French agreement for repeatEveryUnit', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        locale: Locale('fr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: ReminderEditScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Default repeatUnit is week (feminine)
+    expect(find.text('Répéter toutes les'), findsOneWidget);
+    expect(find.text('Répéter tous les'), findsNothing);
+
+    // Switch to day (masculine)
+    await tester.tap(find.text('semaine'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('jour').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Répéter tous les'), findsOneWidget);
+
+    // Switch to month (masculine)
+    await tester.tap(find.text('jour'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('mois').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Répéter tous les'), findsOneWidget);
+
+    // Switch to year (feminine)
+    await tester.tap(find.text('mois'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('année').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Répéter toutes les'), findsOneWidget);
   });
 }

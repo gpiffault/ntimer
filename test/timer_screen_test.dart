@@ -180,4 +180,92 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('TimerScreen triggers low beeps once per second and tracks multi-repeat rounds accurately', (WidgetTester tester) async {
+    final fakeAudio = _FakeAudioService();
+    final fakeStopwatch = _FakeStopwatch();
+    final segments = [
+      TimerSegment(
+        id: 'work',
+        name: 'Work',
+        duration: const Duration(seconds: 5),
+        color: Colors.redAccent,
+      ),
+      TimerSegment(
+        id: 'rest',
+        name: 'Rest',
+        duration: const Duration(seconds: 4),
+        color: Colors.greenAccent,
+      ),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: TimerScreen(
+          segments: segments,
+          repeats: 2,
+          isSoundEnabled: true,
+          audioService: fakeAudio,
+          stopwatch: fakeStopwatch,
+        ),
+      ),
+    );
+
+    // Prepare countdown: multiple ticks inside remaining <= 3s, <= 2s, <= 1s should beep once each
+    fakeStopwatch.advanceTo(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 60));
+    fakeStopwatch.advanceTo(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(fakeAudio.lowBeepCalls, 1);
+
+    fakeStopwatch.advanceTo(const Duration(milliseconds: 1100));
+    await tester.pump(const Duration(milliseconds: 60));
+    fakeStopwatch.advanceTo(const Duration(milliseconds: 1500));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(fakeAudio.lowBeepCalls, 2);
+
+    fakeStopwatch.advanceTo(const Duration(milliseconds: 2100));
+    await tester.pump(const Duration(milliseconds: 60));
+    fakeStopwatch.advanceTo(const Duration(milliseconds: 2500));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(fakeAudio.lowBeepCalls, 3);
+    expect(fakeAudio.highBeepCalls, 0);
+
+    // Round 1, interval 1 (Work: 3..8s)
+    fakeStopwatch.advanceTo(const Duration(seconds: 3, milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(fakeAudio.highBeepCalls, 1);
+    expect(find.text('1 / 2'), findsNWidgets(2));
+
+    // Round 1, interval 2 (Rest: 8..12s)
+    fakeStopwatch.advanceTo(const Duration(seconds: 8, milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(fakeAudio.highBeepCalls, 2);
+    expect(find.text('1 / 2'), findsOneWidget);
+    expect(find.text('2 / 2'), findsOneWidget);
+
+    // Round 2, interval 1 (Work: 12..17s)
+    fakeStopwatch.advanceTo(const Duration(seconds: 12, milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(fakeAudio.highBeepCalls, 3);
+    expect(find.text('2 / 2'), findsOneWidget);
+    expect(find.text('1 / 2'), findsOneWidget);
+
+    // Round 2, interval 2 (Rest: 17..21s)
+    fakeStopwatch.advanceTo(const Duration(seconds: 17, milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(fakeAudio.highBeepCalls, 4);
+    expect(find.text('2 / 2'), findsNWidgets(2));
+
+    // Workout complete at 3 + (5 + 4) * 2 = 21s; workout-only summary is 18s
+    fakeStopwatch.advanceTo(const Duration(seconds: 21));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(fakeAudio.highBeepCalls, 5);
+    expect(find.text('WORKOUT COMPLETE!'), findsOneWidget);
+    expect(find.text('2 rounds'), findsOneWidget);
+    expect(find.text('4 intervals'), findsOneWidget);
+    expect(find.text('00:18'), findsOneWidget);
+  });
 }
