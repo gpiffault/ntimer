@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../models/reminder.dart';
 import '../services/persistence_service.dart';
 import '../services/notification_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/app_drawer.dart';
 import 'reminder_edit_screen.dart';
 import '../l10n/app_localizations.dart';
@@ -136,11 +137,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
       drawer: const AppDrawer(currentRoute: 'reminders'),
       body: Container(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF0F172A), Color(0xFF020617)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
+          gradient: AppColors.backgroundGradient,
         ),
         child: SafeArea(
           child: Column(
@@ -305,7 +302,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
           return await showDialog<bool>(
             context: context,
             builder: (context) => AlertDialog(
-              backgroundColor: const Color(0xFF1E293B),
+              backgroundColor: AppColors.surface,
               title: Text(l10n.deleteReminderTitle),
               content: Text(l10n.deleteReminderConfirm(reminder.label)),
               actions: [
@@ -332,7 +329,7 @@ class _RemindersScreenState extends State<RemindersScreen> {
           }
         },
         child: Material(
-          color: const Color(0xFF1E293B),
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),

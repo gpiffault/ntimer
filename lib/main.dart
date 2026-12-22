@@ -5,6 +5,7 @@ import 'l10n/app_localizations.dart';
 import 'screens/setup_screen.dart';
 import 'services/notification_service.dart';
 import 'services/persistence_service.dart';
+import 'theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -12,7 +13,7 @@ void main() async {
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
-    systemNavigationBarColor: Color(0xFF020617),
+    systemNavigationBarColor: AppColors.backgroundBottom,
     systemNavigationBarIconBrightness: Brightness.light,
   ));
 
@@ -38,23 +39,7 @@ class NTimerApp extends StatelessWidget {
     return MaterialApp(
       title: 'NTimer',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF020617),
-        useMaterial3: true,
-        textTheme: ThemeData.dark().textTheme.apply(
-              fontFamily: 'Roboto',
-            ),
-        colorScheme: const ColorScheme.dark(
-          primary: Colors.blueAccent,
-          secondary: Colors.cyanAccent,
-          surface: Color(0xFF1E293B),
-        ),
-        snackBarTheme: const SnackBarThemeData(
-          backgroundColor: Color(0xFF1E293B),
-          contentTextStyle: TextStyle(color: Colors.white),
-        ),
-      ),
+      theme: AppTheme.darkTheme,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: const SetupScreen(),

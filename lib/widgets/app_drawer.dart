@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../screens/setup_screen.dart';
 import '../screens/reminders_screen.dart';
+import '../theme/app_theme.dart';
 import '../l10n/app_localizations.dart';
 
 class AppDrawer extends StatelessWidget {
@@ -15,7 +16,7 @@ class AppDrawer extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Drawer(
-      backgroundColor: const Color(0xFF0F172A),
+      backgroundColor: AppColors.backgroundTop,
       elevation: 16,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.horizontal(right: Radius.circular(24)),

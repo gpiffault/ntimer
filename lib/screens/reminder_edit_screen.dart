@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/reminder.dart';
+import '../theme/app_theme.dart';
 import '../l10n/app_localizations.dart';
 
 class ReminderEditScreen extends StatefulWidget {
@@ -93,7 +94,7 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.dark(
               primary: Colors.blueAccent,
-              surface: Color(0xFF1E293B),
+              surface: AppColors.surface,
               onSurface: Colors.white,
             ),
           ),
@@ -119,7 +120,7 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.dark(
               primary: Colors.blueAccent,
-              surface: Color(0xFF1E293B),
+              surface: AppColors.surface,
               onSurface: Colors.white,
             ),
           ),
@@ -164,7 +165,7 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
           data: Theme.of(context).copyWith(
             colorScheme: const ColorScheme.dark(
               primary: Colors.blueAccent,
-              surface: Color(0xFF1E293B),
+              surface: AppColors.surface,
               onSurface: Colors.white,
             ),
           ),
@@ -229,7 +230,7 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1E293B),
+        backgroundColor: AppColors.surface,
         title: Text(l10n.deleteReminderTitle),
         content: Text(l10n.deleteReminderConfirm(widget.reminder!.label)),
         actions: [
@@ -265,7 +266,7 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(isEdit ? l10n.editReminder : l10n.addReminder, style: const TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: const Color(0xFF0F172A),
+        backgroundColor: AppColors.backgroundTop,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
@@ -282,11 +283,7 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
       body: Container(
         height: double.infinity,
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF0F172A), Color(0xFF020617)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
+          gradient: AppColors.backgroundGradient,
         ),
         child: SafeArea(
           child: SingleChildScrollView(
@@ -320,7 +317,7 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                             hintText: l10n.labelHint,
                             hintStyle: const TextStyle(color: Colors.white24),
                             filled: true,
-                            fillColor: const Color(0xFF0F172A),
+                            fillColor: AppColors.backgroundTop,
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12),
                               borderSide: BorderSide.none,
@@ -463,7 +460,7 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                                 style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                                 decoration: InputDecoration(
                                   filled: true,
-                                  fillColor: const Color(0xFF0F172A),
+                                  fillColor: AppColors.backgroundTop,
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(8),
                                     borderSide: BorderSide.none,
@@ -484,13 +481,13 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 12),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF0F172A),
+                                  color: AppColors.backgroundTop,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: DropdownButtonHideUnderline(
                                   child: DropdownButton<RepeatUnit>(
                                     value: _repeatUnit,
-                                    dropdownColor: const Color(0xFF1E293B),
+                                    dropdownColor: AppColors.surface,
                                     items: RepeatUnit.values.map((unit) {
                                       final interval = int.tryParse(_intervalController.text) ?? 1;
                                       String label = '';
@@ -572,14 +569,14 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF0F172A),
+                              color: AppColors.backgroundTop,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: DropdownButtonHideUnderline(
                               child: DropdownButton<MonthlyMode>(
                                 value: _monthlyMode,
                                 isExpanded: true,
-                                dropdownColor: const Color(0xFF1E293B),
+                                dropdownColor: AppColors.surface,
                                 items: [
                                   DropdownMenuItem(
                                     value: MonthlyMode.dayOfMonth,
@@ -723,7 +720,7 @@ class _ReminderEditScreenState extends State<ReminderEditScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFF1E293B),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.04),

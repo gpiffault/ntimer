@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/timer_preset.dart';
 import '../services/persistence_service.dart';
+import '../theme/app_theme.dart';
 import '../l10n/app_localizations.dart';
 
 class PresetsScreen extends StatefulWidget {
@@ -56,7 +57,7 @@ class _PresetsScreenState extends State<PresetsScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1E293B),
+        backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           l10n.deletePreset,
@@ -151,7 +152,7 @@ class _PresetsScreenState extends State<PresetsScreen> {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: const Color(0xFF1E293B),
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: Colors.white.withValues(alpha: 0.04)),
         ),
@@ -226,11 +227,7 @@ class _PresetsScreenState extends State<PresetsScreen> {
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF0F172A), Color(0xFF020617)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
+          gradient: AppColors.backgroundGradient,
         ),
         child: SafeArea(
           child: Column(
@@ -353,7 +350,7 @@ class _RenamePresetDialogState extends State<_RenamePresetDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: const Color(0xFF1E293B),
+      backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text(
         widget.title,
@@ -366,7 +363,7 @@ class _RenamePresetDialogState extends State<_RenamePresetDialog> {
         cursorColor: Colors.blueAccent,
         decoration: InputDecoration(
           filled: true,
-          fillColor: const Color(0xFF0F172A),
+          fillColor: AppColors.backgroundTop,
           hintText: widget.hintText,
           hintStyle: const TextStyle(color: Colors.white38),
           border: OutlineInputBorder(

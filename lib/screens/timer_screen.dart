@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import '../models/segment.dart';
 import '../services/audio_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/workout_painter.dart';
 import '../l10n/app_localizations.dart';
 
@@ -74,7 +75,7 @@ class _TimerScreenState extends State<TimerScreen> {
         id: 'prepare_segment',
         name: AppLocalizations.of(context)!.prepareSegment,
         duration: const Duration(seconds: 3),
-        color: const Color(0xFFF59E0B), // Amber
+        color: AppColors.prepareAmber, // Amber
       )
     ];
 
@@ -258,11 +259,7 @@ class _TimerScreenState extends State<TimerScreen> {
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF0F172A), Color(0xFF020617)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
+          gradient: AppColors.backgroundGradient,
         ),
         child: SafeArea(
           child: Column(
@@ -522,17 +519,17 @@ class _TimerScreenState extends State<TimerScreen> {
                   height: 96,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: const Color(0xFF10B981).withValues(alpha: 0.1),
-                    border: Border.all(color: const Color(0xFF10B981), width: 3),
+                    color: AppColors.success.withValues(alpha: 0.1),
+                    border: Border.all(color: AppColors.success, width: 3),
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF10B981).withValues(alpha: 0.3),
+                        color: AppColors.success.withValues(alpha: 0.3),
                         blurRadius: 24,
                         spreadRadius: 4,
                       ),
                     ],
                   ),
-                  child: const Icon(Icons.check, size: 48, color: Color(0xFF10B981)),
+                  child: const Icon(Icons.check, size: 48, color: AppColors.success),
                 ),
               ),
               const SizedBox(height: 32),
@@ -557,7 +554,7 @@ class _TimerScreenState extends State<TimerScreen> {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1E293B),
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
                 ),

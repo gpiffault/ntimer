@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../models/segment.dart';
 import '../models/timer_preset.dart';
 import '../services/persistence_service.dart';
+import '../theme/app_theme.dart';
 import 'timer_screen.dart';
 import 'presets_screen.dart';
 import '../widgets/app_drawer.dart';
+import '../widgets/color_picker_sheet.dart';
+import '../widgets/duration_picker_sheet.dart';
+import '../widgets/timer_segment_row.dart';
 import '../l10n/app_localizations.dart';
+
+export '../widgets/timer_segment_row.dart';
 
 class SetupScreen extends StatefulWidget {
   const SetupScreen({super.key});
@@ -63,13 +68,13 @@ class _SetupScreenState extends State<SetupScreen> {
       id: 'initial_work',
       name: 'Work',
       duration: const Duration(seconds: 30),
-      color: _presetColors[0],
+      color: AppColors.segmentPresetColors[0],
     ));
     _segments.add(TimerSegment(
       id: 'initial_rest',
       name: 'Rest',
       duration: const Duration(seconds: 30),
-      color: _presetColors[1],
+      color: AppColors.segmentPresetColors[1],
     ));
     _baselineSegments = List<TimerSegment>.from(_segments);
     _baselineRepeats = _repeats;
@@ -163,7 +168,7 @@ class _SetupScreenState extends State<SetupScreen> {
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1E293B),
+        backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           l10n.unsavedChangesTitle,
@@ -311,7 +316,7 @@ class _SetupScreenState extends State<SetupScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1E293B),
+        backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           l10n.deletePresetTitle,
@@ -391,18 +396,6 @@ class _SetupScreenState extends State<SetupScreen> {
     }
   }
 
-  // Predefined beautiful neon colors for the color picker
-  final List<Color> _presetColors = [
-    const Color(0xFFFF5252), // Red
-    const Color(0xFF69F0AE), // Green
-    const Color(0xFF40C4FF), // Blue
-    const Color(0xFFFFAB40), // Orange
-    const Color(0xFFE040FB), // Purple
-    const Color(0xFFFFD740), // Yellow
-    const Color(0xFFFF4081), // Pink
-    const Color(0xFF18FFFF), // Cyan
-  ];
-
   // Predefined default names for new segments
   List<String> get _presetNames {
     final l10n = AppLocalizations.of(context)!;
@@ -423,397 +416,40 @@ class _SetupScreenState extends State<SetupScreen> {
       id: _nextSegmentId(),
       name: _presetNames[_segments.length % _presetNames.length],
       duration: const Duration(seconds: 30),
-      color: _presetColors[_segments.length % _presetColors.length],
+      color: AppColors.segmentPresetColors[
+          _segments.length % AppColors.segmentPresetColors.length],
     ));
   }
 
-  // Helper methods to build custom keypad buttons
-  Widget _buildKeypadButton(String label, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: const Color(0xFF0F172A),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.03)),
-        ),
-        child: Text(
-          label,
-          style: const TextStyle(
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildKeypadIconButton(IconData icon, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: const Color(0xFF0F172A),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.03)),
-        ),
-        child: Icon(
-          icon,
-          size: 24,
-          color: Colors.white70,
-        ),
-      ),
-    );
-  }
-
-  void _showColorPicker(TimerSegment segment) {
-    showModalBottomSheet(
+  Future<void> _showColorPicker(TimerSegment segment) async {
+    final selected = await showColorPickerSheet(
       context: context,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
-        return Container(
-          padding: const EdgeInsets.all(24),
-          decoration: const BoxDecoration(
-            color: Color(0xFF1E293B),
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    AppLocalizations.of(context)!.chooseColorTitle(segment.name),
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close, color: Colors.white70),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 4,
-                  crossAxisSpacing: 16,
-                  mainAxisSpacing: 16,
-                ),
-                itemCount: _presetColors.length,
-                itemBuilder: (context, index) {
-                  final color = _presetColors[index];
-                  final isSelected = segment.color.toARGB32() == color.toARGB32();
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        final idx = _segments.indexWhere((s) => s.id == segment.id);
-                        if (idx != -1) {
-                          _segments[idx] = segment.copyWith(color: color);
-                        }
-                      });
-                      _persistSettings();
-                      Navigator.pop(context);
-                    },
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: color,
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: isSelected ? Colors.white : Colors.transparent,
-                          width: 3,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: color.withValues(alpha: isSelected ? 0.5 : 0.1),
-                            blurRadius: 8,
-                            spreadRadius: isSelected ? 2 : 0,
-                          )
-                        ],
-                      ),
-                      child: isSelected
-                          ? const Icon(Icons.check, color: Colors.black, size: 24)
-                          : null,
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 12),
-            ],
-          ),
-        );
-      },
+      segmentName: segment.name,
+      selectedColor: segment.color,
     );
+    if (selected == null || !mounted) return;
+    setState(() {
+      final idx = _segments.indexWhere((s) => s.id == segment.id);
+      if (idx != -1) {
+        _segments[idx] = segment.copyWith(color: selected);
+      }
+    });
+    _persistSettings();
   }
 
-  void _showDurationPicker(TimerSegment segment) {
-    String digits = "0000";
-    String? errorMessage;
-
-    showModalBottomSheet(
+  Future<void> _showDurationPicker(TimerSegment segment) async {
+    final duration = await showDurationPickerSheet(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            final displayMin = digits.substring(0, 2);
-            final displaySec = digits.substring(2, 4);
-
-            return Focus(
-              autofocus: true,
-              onKeyEvent: (FocusNode node, KeyEvent event) {
-                if (event is KeyDownEvent) {
-                  final key = event.logicalKey;
-                  if (key == LogicalKeyboardKey.backspace) {
-                    setModalState(() {
-                      digits = '0${digits.substring(0, digits.length - 1)}';
-                      errorMessage = null;
-                    });
-                    return KeyEventResult.handled;
-                  } else if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
-                    final int m = int.parse(displayMin);
-                    final int s = int.parse(displaySec);
-                    final totalSeconds = (m * 60) + s;
-                    if (totalSeconds <= 0) {
-                      setModalState(() {
-                        errorMessage = AppLocalizations.of(context)!.durationGreaterZero;
-                      });
-                      return KeyEventResult.handled;
-                    }
-                    setState(() {
-                      final idx = _segments.indexWhere((s) => s.id == segment.id);
-                      if (idx != -1) {
-                        _segments[idx] = segment.copyWith(duration: Duration(seconds: totalSeconds));
-                      }
-                    });
-                    _persistSettings();
-                    Navigator.pop(context);
-                    return KeyEventResult.handled;
-                  }
-
-                  final digitKeys = {
-                    LogicalKeyboardKey.digit0: 0, LogicalKeyboardKey.numpad0: 0,
-                    LogicalKeyboardKey.digit1: 1, LogicalKeyboardKey.numpad1: 1,
-                    LogicalKeyboardKey.digit2: 2, LogicalKeyboardKey.numpad2: 2,
-                    LogicalKeyboardKey.digit3: 3, LogicalKeyboardKey.numpad3: 3,
-                    LogicalKeyboardKey.digit4: 4, LogicalKeyboardKey.numpad4: 4,
-                    LogicalKeyboardKey.digit5: 5, LogicalKeyboardKey.numpad5: 5,
-                    LogicalKeyboardKey.digit6: 6, LogicalKeyboardKey.numpad6: 6,
-                    LogicalKeyboardKey.digit7: 7, LogicalKeyboardKey.numpad7: 7,
-                    LogicalKeyboardKey.digit8: 8, LogicalKeyboardKey.numpad8: 8,
-                    LogicalKeyboardKey.digit9: 9, LogicalKeyboardKey.numpad9: 9,
-                  };
-                  final digit = digitKeys[key];
-
-                  if (digit != null) {
-                    setModalState(() {
-                      digits = '$digits$digit';
-                      if (digits.length > 4) {
-                        digits = digits.substring(digits.length - 4);
-                      }
-                      errorMessage = null;
-                    });
-                    return KeyEventResult.handled;
-                  }
-                }
-                return KeyEventResult.ignored;
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                decoration: const BoxDecoration(
-                  color: Color(0xFF1E293B),
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            AppLocalizations.of(context)!.editDurationTitle(segment.name),
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                          IconButton(
-                            icon: const Icon(Icons.close, color: Colors.white70),
-                            onPressed: () => Navigator.pop(context),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      
-                      // Big display of digits
-                      Center(
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          textBaseline: TextBaseline.alphabetic,
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          children: [
-                            Text(
-                              displayMin,
-                              style: const TextStyle(
-                                fontSize: 54,
-                                fontWeight: FontWeight.w900,
-                                color: Colors.white,
-                                fontFamily: 'monospace',
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            const Text(
-                              'm',
-                              style: TextStyle(
-                                fontSize: 20,
-                                color: Colors.white54,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Text(
-                              displaySec,
-                              style: const TextStyle(
-                                fontSize: 54,
-                                fontWeight: FontWeight.w900,
-                                color: Colors.white,
-                                fontFamily: 'monospace',
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            const Text(
-                              's',
-                              style: TextStyle(
-                                fontSize: 20,
-                                color: Colors.white54,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      
-                      // Custom Shifting numeric keypad grid
-                      GridView.count(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        crossAxisCount: 3,
-                        childAspectRatio: 2.3,
-                        mainAxisSpacing: 10,
-                        crossAxisSpacing: 10,
-                        children: [
-                          for (var i = 1; i <= 9; i++)
-                            _buildKeypadButton('$i', () {
-                              setModalState(() {
-                                digits = '$digits$i';
-                                if (digits.length > 4) {
-                                  digits = digits.substring(digits.length - 4);
-                                }
-                                errorMessage = null;
-                              });
-                            }),
-                          _buildKeypadButton('00', () {
-                            setModalState(() {
-                              digits = '${digits}00';
-                              if (digits.length > 4) {
-                                digits = digits.substring(digits.length - 4);
-                              }
-                              errorMessage = null;
-                            });
-                          }),
-                          _buildKeypadButton('0', () {
-                            setModalState(() {
-                              digits = '${digits}0';
-                              if (digits.length > 4) {
-                                digits = digits.substring(digits.length - 4);
-                              }
-                              errorMessage = null;
-                            });
-                          }),
-                          _buildKeypadIconButton(Icons.backspace_outlined, () {
-                            setModalState(() {
-                              digits = '0${digits.substring(0, digits.length - 1)}';
-                              errorMessage = null;
-                            });
-                          }),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-
-                      if (errorMessage != null) ...[
-                        Text(
-                          errorMessage!,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.redAccent,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                      ] else
-                        const SizedBox(height: 8),
-                      
-                      // Confirm button
-                      ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.blueAccent,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 18),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        onPressed: () {
-                          final int m = int.parse(displayMin);
-                          final int s = int.parse(displaySec);
-                          final totalSeconds = (m * 60) + s;
-                          if (totalSeconds <= 0) {
-                            setModalState(() {
-                              errorMessage = AppLocalizations.of(context)!.durationGreaterZero;
-                            });
-                            return;
-                          }
-                          setState(() {
-                            final idx = _segments.indexWhere((s) => s.id == segment.id);
-                            if (idx != -1) {
-                              _segments[idx] = segment.copyWith(duration: Duration(seconds: totalSeconds));
-                            }
-                          });
-                          _persistSettings();
-                          Navigator.pop(context);
-                        },
-                        child: Text(
-                          AppLocalizations.of(context)!.confirm,
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      },
+      segmentName: segment.name,
     );
+    if (duration == null || !mounted) return;
+    setState(() {
+      final idx = _segments.indexWhere((s) => s.id == segment.id);
+      if (idx != -1) {
+        _segments[idx] = segment.copyWith(duration: duration);
+      }
+    });
+    _persistSettings();
   }
 
   @override
@@ -823,11 +459,7 @@ class _SetupScreenState extends State<SetupScreen> {
       drawer: const AppDrawer(currentRoute: 'timer'),
       body: Container(
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF0F172A), Color(0xFF020617)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
+          gradient: AppColors.backgroundGradient,
         ),
         child: SafeArea(
           child: Column(
@@ -881,7 +513,7 @@ class _SetupScreenState extends State<SetupScreen> {
                     ),
                     PopupMenuButton<String>(
                       icon: const Icon(Icons.more_vert, color: Colors.white70, size: 24),
-                      color: const Color(0xFF1E293B),
+                      color: AppColors.surface,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       onSelected: (value) {
                         switch (value) {
@@ -1014,7 +646,7 @@ class _SetupScreenState extends State<SetupScreen> {
                           footer: Container(
                             margin: const EdgeInsets.only(bottom: 12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF1E293B).withValues(alpha: 0.3),
+                              color: AppColors.surface.withValues(alpha: 0.3),
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
                                 color: Colors.blueAccent.withValues(alpha: 0.4),
@@ -1089,7 +721,7 @@ class _SetupScreenState extends State<SetupScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1E293B),
+                        color: AppColors.surface,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: Colors.white.withValues(alpha: 0.04)),
                       ),
@@ -1226,191 +858,6 @@ class _SetupScreenState extends State<SetupScreen> {
   }
 }
 
-// Stateful Widget representing a single segment row for fluid inline label editing
-class TimerSegmentRow extends StatefulWidget {
-  final TimerSegment segment;
-  final int index;
-  final VoidCallback onDelete;
-  final ValueChanged<TimerSegment> onChanged;
-  final VoidCallback onColorTap;
-  final VoidCallback onTimeTap;
-
-  const TimerSegmentRow({
-    super.key,
-    required this.segment,
-    required this.index,
-    required this.onDelete,
-    required this.onChanged,
-    required this.onColorTap,
-    required this.onTimeTap,
-  });
-
-  @override
-  State<TimerSegmentRow> createState() => _TimerSegmentRowState();
-}
-
-class _TimerSegmentRowState extends State<TimerSegmentRow> {
-  late TextEditingController _nameController;
-  late FocusNode _focusNode;
-
-  @override
-  void initState() {
-    super.initState();
-    _nameController = TextEditingController(text: widget.segment.name);
-    _focusNode = FocusNode();
-    _focusNode.addListener(_onFocusChange);
-  }
-
-  @override
-  void didUpdateWidget(covariant TimerSegmentRow oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // Sync text only if name changed externally and this textfield is not currently focused by the user
-    if (oldWidget.segment.name != widget.segment.name && !_focusNode.hasFocus) {
-      _nameController.text = widget.segment.name;
-    }
-  }
-
-  void _onFocusChange() {
-    if (!_focusNode.hasFocus) {
-      final trimmedName = _nameController.text.trim();
-      if (trimmedName.isNotEmpty && trimmedName != widget.segment.name) {
-        widget.onChanged(widget.segment.copyWith(name: trimmedName));
-      } else {
-        _nameController.text = widget.segment.name;
-      }
-    }
-  }
-
-  @override
-  void dispose() {
-    _focusNode.removeListener(_onFocusChange);
-    _focusNode.dispose();
-    _nameController.dispose();
-    super.dispose();
-  }
-
-  String _formatDuration(Duration duration) {
-    final minutes = duration.inMinutes.toString().padLeft(2, '0');
-    final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
-    return '$minutes:$seconds';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1E293B),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.04),
-        ),
-      ),
-      child: Row(
-        children: [
-          // Drag handle on the left
-          MouseRegion(
-            cursor: SystemMouseCursors.grab,
-            child: ReorderableDragStartListener(
-              index: widget.index,
-              child: const Icon(Icons.drag_handle, color: Colors.white30),
-            ),
-          ),
-          const SizedBox(width: 16),
-          // Color bar indicator capsule (Click to select color)
-          GestureDetector(
-            onTap: widget.onColorTap,
-            child: MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: Container(
-                width: 14,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: widget.segment.color,
-                  borderRadius: BorderRadius.circular(4),
-                  boxShadow: [
-                    BoxShadow(
-                      color: widget.segment.color.withValues(alpha: 0.3),
-                      blurRadius: 4,
-                      spreadRadius: 1,
-                    )
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 16),
-          // Segment Name (editable in place)
-          Expanded(
-            child: TextField(
-              controller: _nameController,
-              focusNode: _focusNode,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-              decoration: InputDecoration(
-                border: InputBorder.none,
-                isDense: true,
-                contentPadding: EdgeInsets.zero,
-                hintText: AppLocalizations.of(context)!.segmentLabelHint,
-                hintStyle: const TextStyle(color: Colors.white30),
-              ),
-              textInputAction: TextInputAction.done,
-              onChanged: (value) {
-                final trimmed = value.trim();
-                if (trimmed.isNotEmpty && trimmed != widget.segment.name) {
-                  widget.onChanged(widget.segment.copyWith(name: trimmed));
-                }
-              },
-              onSubmitted: (value) {
-                final trimmed = value.trim();
-                if (trimmed.isNotEmpty) {
-                  widget.onChanged(widget.segment.copyWith(name: trimmed));
-                } else {
-                  _nameController.text = widget.segment.name;
-                }
-              },
-            ),
-          ),
-          // Segment Duration digital pill (Click to open Android-style keypad)
-          GestureDetector(
-            onTap: widget.onTimeTap,
-            child: MouseRegion(
-              cursor: SystemMouseCursors.click,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.03),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.02)),
-                ),
-                child: Text(
-                  _formatDuration(widget.segment.duration),
-                  style: const TextStyle(
-                    fontSize: 15,
-                    color: Colors.white70,
-                    fontFamily: 'monospace',
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          // Delete Button
-          IconButton(
-            icon: const Icon(Icons.delete, color: Colors.redAccent, size: 20),
-            onPressed: widget.onDelete,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _PresetNameDialog extends StatefulWidget {
   final String? initialName;
   final String title;
@@ -1461,7 +908,7 @@ class _PresetNameDialogState extends State<_PresetNameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: const Color(0xFF1E293B),
+      backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text(
         widget.title,
@@ -1475,7 +922,7 @@ class _PresetNameDialogState extends State<_PresetNameDialog> {
           hintText: widget.hintText,
           hintStyle: const TextStyle(color: Colors.white30),
           filled: true,
-          fillColor: const Color(0xFF0F172A),
+          fillColor: AppColors.backgroundTop,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide.none,
